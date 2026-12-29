@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: waiting for approval. No app code exists yet.
+Status: approved on 30 December 2026. Phase 0 is being built.
 
 ## What it is for
 
