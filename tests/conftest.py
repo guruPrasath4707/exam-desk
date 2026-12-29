@@ -14,6 +14,7 @@ def config(tmp_path):
         access_key="right-key",
         session_secret="a-long-session-secret",
         db_path=tmp_path / "data" / "exam_desk.db",
+        sources_dir=tmp_path / "sources-private",
     )
 
 

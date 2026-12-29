@@ -64,14 +64,25 @@ Use `serve`, never `funnel`: `funnel` would put the app on the public internet.
 
 ## Backups
 
-- A copy of the database is made on the first use of each day. The last 14 are kept in `data/backups/daily/`.
-- "Back up now" on the Backup page makes a zip with the database and a JSON copy.
-- Set a second folder there, so a broken laptop does not take the backups with it.
-- To restore, stop the app, move `data/exam_desk.db` away, then:
+On the first use of each day the app updates `data/backups/`:
 
-  ```
-  python -m exam_desk restore path/to/backup.zip
-  ```
+- `files/current/` is a complete copy of `sources-private/` and `data/semesters/`. It never expires.
+- `files/deleted/` keeps files you deleted or replaced for 14 days.
+- `daily/` keeps the last 14 copies of the database.
+
+Set a second folder on the Backup page, for example a USB drive. It gets the same complete copy.
+
+"Back up now" makes one zip with everything. These zips are never deleted for you, so clear old ones when they take too much space.
+
+`.env` is in no backup. Keep your access key somewhere safe.
+
+To restore, stop the app and move `data/exam_desk.db` away. Then give it a backup folder or a zip:
+
+```
+python -m exam_desk restore path/to/backup
+```
+
+To get back one file, copy it by hand from `files/current/` or `files/deleted/`.
 
 ## Tests
 

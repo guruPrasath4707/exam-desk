@@ -44,8 +44,10 @@ def make_backup(config: Config, args) -> None:
 
 
 def restore(config: Config, args) -> None:
-    backup.restore(args.file, config.db_path, config.backup_dir)
-    print("Restored into", config.db_path)
+    files = backup.restore(args.backup, config)
+    print(f"Restored the database into {config.db_path}, and {files} file{'' if files == 1 else 's'}.")
+    if args.backup.suffix == ".db":
+        print("A .db backup holds no files. Give the whole backup folder to restore them too.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,8 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("backup", help="make a backup zip now")
     command.set_defaults(run=make_backup)
 
-    command = commands.add_parser("restore", help="restore a backup into an empty database")
-    command.add_argument("file", type=Path)
+    command = commands.add_parser("restore", help="restore into an empty installation")
+    command.add_argument("backup", type=Path, help="a backup folder, a .zip or a .db")
     command.set_defaults(run=restore)
 
     args = parser.parse_args(argv)

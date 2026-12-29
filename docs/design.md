@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026. Phase 0 is built and waits for the owner to use it.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is built and waits for the owner to use it.
 
 ## What it is for
 
@@ -41,6 +41,7 @@ regulation > semester > course > unit > topic
                           |       +-- missing_item   what the unit still lacks
                           |       +-- material       file or link
                           |       +-- question --+-- key_point
+                          |                      +-- question_image
                           |                      +-- attempt
                           +-- mark_component
                           +-- exam ---- exam_unit    which units an exam covers
@@ -51,18 +52,20 @@ regulation > semester > course > unit > topic
 | regulation | id, name |
 | semester | id, regulation, number, dates, status (past, current, archived), SGPA and credits for past ones |
 | course | id, semester, code, name, credits, syllabus version, code confirmed or not, scheme source, classes held, classes attended |
-| unit | id, course, number, title, syllabus text, source |
+| unit | id, course, number, title, syllabus text, source, started or not |
 | topic | id, unit, position, title |
 | note_point | unit, topic, kind (summary, formula), text, file, page, status |
 | material | unit, topic, kind (file, link, visual), title, path or address, fingerprint, source, date, campus, faculty, status, wrong flag and reason |
 | missing_item | unit, text, done date |
-| question | unit, topic, text, marks, exam (FT-I to FT-IV, semester), type, answer, source, year, status, wrong flag |
+| question | unit, topic, text, marks, exam (FT-I to FT-IV, semester), type, answer, source, file, page, year, status, wrong flag |
+| question_image | question, side (question or answer), position, file, description |
 | key_point | question, position, text |
 | attempt | question, times, on paper or typed, text, result (full, partial, failed), why marks were lost |
 | mark_component | course, name, group (internal, paper), weight, maximum, score, date |
 | exam | course, kind, date, date confirmed or not |
 | answer_checklist | mark value, text, source |
-| setting | daily minutes, O cut-off and its source, second backup folder |
+| grade | letter, lowest mark, source |
+| setting | daily minutes, second backup folder |
 
 **Status** is always one of: unchecked, checked by me, confirmed by faculty.
 
@@ -70,7 +73,9 @@ regulation > semester > course > unit > topic
 
 **Reloading a semester file** adds and updates. If something disappears from the file, the app reports it and keeps the data.
 
-**What owns what:** the file owns courses, units and topics. The pages own marks, exams and dates.
+**What owns what:** the file owns courses, units and topics. The pages own marks, exams, dates and the started switch, so loading the file again never changes them.
+
+**Course codes** come from the official curriculum. They live only in the private semester file, and stay marked unconfirmed until checked in the portal.
 
 ## Pages
 
@@ -79,7 +84,7 @@ regulation > semester > course > unit > topic
 | Login | 0 | One key field |
 | Courses | 0 | This semester's courses; past semesters below |
 | Course | 0 | Units with counts of notes and questions; zero is shown as "none yet" |
-| Unit | 0 | Topics now; summary, material, missing list and questions as phases land |
+| Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
 | Backup | 0 | Back up now, download JSON, last backup time, second folder |
 | Marks | 1 | All courses: earned, lost, still reachable, paper mark needed |
 | Course marks | 1 | Edit components and scores, attendance, scheme source |
@@ -113,25 +118,48 @@ Marks for one course:
 ```
 Algorithms              scheme UNCONFIRMED
 Earned 18.5   Lost 4   Still reachable 56/60
-Paper mark needed: 66 out of 75
+Paper mark for O: 66 out of 75
   if you score everything still left
-O cut-off 91 (unofficial)
-University rounding and normalisation are
+O starts at 91 (regulations, R 8.1)
+How the university normalises marks is
 unpublished, so 91 here may not be an O.
+```
+
+When O is out of reach:
+
+```
+Earned 21   Lost 12   Still reachable 48/60
+O is not possible.
+Highest grade still possible: A+
+Paper mark for A+: 62 out of 75
+  if you score everything still left
 ```
 
 ## Marks rules
 
 - Lost = weight x (maximum - score) / maximum, added up over graded components only.
-- Paper mark needed = ceil((cut-off - (internal weight - lost)) x paper maximum / paper weight).
+- Paper mark for a grade = ceil((lowest mark of the grade - (internal weight - lost)) x paper maximum / paper weight), and never below 0.
+- Lowest marks, from regulation R 8.1: O 91, A+ 81, A 71, B+ 61, B 56, C 50. They are stored with their source and can be edited.
+- **Target grade** = the highest grade whose paper mark is not above the paper maximum. The page shows it with its paper mark. If it is not O, the page first says "O is not possible".
+- If even C is out of reach, the page says so and shows no paper mark.
 - Sums use Python's `Fraction`, which stays exact where decimals cannot (50 marks split over 3 tests). Numbers are rounded only for display.
 - If the weights do not add up to 100, the page says so and shows no paper mark.
-- No paper: show the highest total still possible.
-- Once the paper is graded, show the total.
+- No paper: show the highest total still possible (100 - lost) and the grade it gives.
+- Once the paper is graded, show the total and its grade.
+- Every marks page says that rounding and normalisation are unpublished.
 
 ## Queue rules
 
-Order = marks x weakness x need / days, as in the build prompt. Four cases it leaves open:
+Order = marks x weakness x need / days, as in the build prompt.
+
+**Need** = paper mark for the target grade / 75, kept between 0.5 and 1. So when O is lost, the queue works towards the best grade still possible. With no paper or an unknown scheme it is 59/75. If no passing grade is possible it is 0.5.
+
+**Units not started are left out,** unless a coming exam covers them. You switch a unit to started on its page.
+
+- A course's final exam (semester exam, or report and viva) covers every unit, so counting it here would switch this rule off all semester. It counts only once the course has no unit test left to come. Unit tests always count for the units they cover.
+- The page says how many questions were left out and from which units. They are never hidden silently.
+
+Other open cases:
 
 | Case | Choice |
 |---|---|
@@ -142,15 +170,36 @@ Order = marks x weakness x need / days, as in the build prompt. Four cases it le
 
 A submitted attempt that is not marked yet stays at the top until you mark it.
 
+## Images in questions and answers
+
+- Written as `![what it shows](file.png)` in the question or answer text. The file sits in the unit's folder. The description is required, because screen readers use it.
+- PNG, JPEG, WebP and GIF. No SVG, because it can carry scripts.
+- Every image needs a login, like everything else.
+- While you attempt a question, the page holds only the question's images. It says that the answer has images only after you submit.
+- An answer image has its own address under the attempt, `/attempts/<id>/images/<id>`. The server refuses it until that attempt is submitted, so knowing the address does not help.
+- The edit page for a question shows its answer and images, because you are editing them.
+- An import whose image file is missing says so in the preview and does not save that question.
+
 ## Files and backup
 
 - All files live in `sources-private/<course code>/unit-<n>/`. The app reads them there and also saves uploads there, under their own names. If a different file with that name exists, it refuses and asks.
 - A fingerprint of each file finds it again if a folder moves.
-- Deleting in the app asks once, then deletes the file. A copy stays in backups for 14 days.
-- Daily backup on the first use of each day, also if the app was left running: a safe database copy, plus any new files from Phase 2 on. The last 14 are kept.
-- "Back up now" makes one zip: database and JSON, and files from Phase 2 on.
-- If the second folder is set, each backup is copied there. If that fails, every page shows a warning.
-- Restore is a command. It refuses to write over a database that has data.
+- Deleting in the app asks once, then deletes the file.
+
+**Backups hold a complete copy of all current files, which never expires.** Only old database copies and deleted files expire.
+
+| Part | What it holds | Kept |
+|---|---|---|
+| `files/current/` | Every file in `sources-private/` and `data/semesters/`, as ordinary files | Always |
+| `files/deleted/<date>/` | Files you deleted or replaced | 14 days |
+| `daily/` | One safe database copy per day | The last 14 |
+| `manual/` | Zips from "Back up now", each with the database, JSON and all files | Until you delete them |
+
+- The daily backup runs on the first use of each day, also if the app was left running.
+- The second folder gets the same parts, and is filled as soon as you set it. If a copy fails, every page shows a warning.
+- If a whole folder is suddenly empty or cannot be opened, its copies are kept and you are warned. That is more likely an accident than a wish.
+- A file that cannot be read keeps its old copy.
+- Restore is a command. It takes a whole backup folder, a zip or one database copy. It refuses to write over a database that has data or over a file that differs, and checks this before writing anything.
 - A backup is taken before every migration.
 
 ## Import formats
@@ -158,7 +207,33 @@ A submitted attempt that is not marked yet stays at the top until you mark it.
 Both are Markdown, previewed before saving. An AI can prepare them ahead of time, but the app never calls one.
 
 - **Summary points:** one block per point, ending in `[file.pdf p. 12]`. A point without a file and page is refused.
-- **Questions:** one heading per question, then `marks:`, `exam:`, `year:`, `source:`, the answer and the key points. An empty answer stays empty and is shown as missing.
+- **Questions:** as below. `unit`, `marks` and the question text are required. Anything else left out is shown as missing, never filled in.
+
+```
+## Question
+unit: ex1-tea-u1
+topic: ex1-tea-u1-t02
+type: problem
+marks: 8
+exam: FT-I
+year: 2030
+source: Class test paper
+file: ct1-2030.pdf
+page: 2
+
+Explain how this rack dries the leaves.
+![Side view of a drying rack with three shelves](rack.png)
+
+### Answer
+Air moves up through each shelf.
+![Arrows showing the air path](rack-answer.png)
+
+### Key points
+- Air enters below
+- Each shelf slows it
+```
+
+`type` is one of: mcq, short, problem, derivation, trace, design. The preview refuses an unknown unit, topic or type, and a topic from another unit.
 
 Answer checklists for 2, 8 and 15 marks start empty. You fill them from faculty advice, with the source.
 
@@ -195,12 +270,12 @@ Marks and queue sums are separate from the web code so you can read, test and ex
 
 | Phase | Must pass |
 |---|---|
-| 0 | Every route and file refuses a logged-out request; a backup restores into an empty database; reloading a semester file changes no IDs; empty secrets stop the start |
-| 1 | Lost 0, 2, 4, 6, 9, 10 give 59, 62, 66, 70, 75, not possible; nothing graded gives 59; a course with no paper shows 100 - lost |
+| 0 | Every route and file refuses a logged-out request; a backup restores into an empty database; a file added 40 days ago restores from the main and the second folder; a deleted file goes after 14 days; reloading a semester file changes no IDs; empty secrets stop the start |
+| 1 | Lost 0, 2, 4, 6, 9, 10 give 59, 62, 66, 70, 75, not possible; nothing graded gives 59; lost 10 gives A+ at 59, 19 gives A+ at 75, 20 gives A at 59, 50 gives C at 75, 51 gives no passing grade; a course with no paper shows 100 - lost |
 | 2 | Files need a login; original names are kept; a wrong item is hidden; backups contain files |
-| 3 | Importing the same file twice adds nothing |
-| 4 | The page before submitting does not contain the answer; mastery follows the latest attempt |
-| 5 | Exam today, no exam set, past exam, fully mastered question |
+| 3 | Importing the same file twice adds nothing; unit, topic, type, file and page are kept; a missing image is refused; images need a login |
+| 4 | The page before submitting contains neither the answer nor its images, and their addresses are refused; mastery follows the latest attempt |
+| 5 | Exam today, no exam set, past exam, fully mastered question; a unit not started is left out, and comes in when a unit test covers it; need follows the target grade |
 
 ## Changes to existing files in Phase 0
 

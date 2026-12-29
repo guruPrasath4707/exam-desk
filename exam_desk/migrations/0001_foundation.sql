@@ -33,7 +33,9 @@ CREATE TABLE unit (
     number     INTEGER NOT NULL,
     title      TEXT,
     syllabus   TEXT,                  -- the official wording
-    source     TEXT
+    source     TEXT,
+    -- Set on the unit page, never by the semester file.
+    started    INTEGER NOT NULL DEFAULT 0 CHECK (started IN (0, 1))
 );
 
 CREATE TABLE topic (

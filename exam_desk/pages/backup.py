@@ -25,7 +25,8 @@ def backup_page(request: Request, status: int = 200, folder: str | None = None, 
     return page(
         request, "backup.html", status,
         manual=backup_files(config, "manual"), daily=backup_files(config, "daily"),
-        keep_daily=backup.KEEP_DAILY, problem=problem,
+        files=len(backup.list_files(config.backup_dir / "files" / "current")),
+        keep_daily=backup.KEEP_DAILY, keep_deleted=backup.KEEP_DELETED_DAYS, problem=problem,
         folder=backup.second_folder(config) or "" if folder is None else folder)
 
 
@@ -43,7 +44,8 @@ def back_up_now(request: Request):
 @router.post("/second")
 def save_second_folder(request: Request, folder: Annotated[str, Form()] = ""):
     try:
-        backup.set_second_folder(request.app.state.config, folder)
+        backup.set_second_folder(
+            request.app.state.config, folder, request.app.state.today())
     except backup.BackupError as error:
         return backup_page(request, 400, folder, str(error))
     return RedirectResponse("/backup", 303)

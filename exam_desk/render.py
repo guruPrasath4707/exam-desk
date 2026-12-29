@@ -25,7 +25,7 @@ templates.env.globals["count"] = count
 def make_daily_backup(app) -> None:
     """Back up once a day. A failure is shown on every page, but never stops the app."""
     state = app.state
-    with state.backup_lock:
+    with backup.LOCK:
         today = state.today()
         if state.backed_up_on == today:
             return

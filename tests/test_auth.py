@@ -24,7 +24,8 @@ def refused(response):
 def test_the_route_list_is_complete(visitor):
     # Guards the next test: if a library update hides routes, this fails.
     paths = {route.path for route in all_routes(visitor.app.routes)}
-    assert {"/", "/courses/{course_id}", "/units/{unit_id}", "/backup",
+    assert {"/", "/courses/{course_id}", "/units/{unit_id}",
+            "/units/{unit_id}/started", "/backup",
             "/backup/export.json", "/static", "/login"} <= paths
 
 

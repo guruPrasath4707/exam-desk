@@ -17,7 +17,8 @@
     <span class="margin"><span class="visually-hidden">Unit </span>{{ unit.number }}</span>
     <span class="line">
       <a href="/units/{{ unit.id }}">{{ unit.title or "Title not known yet" }}</a>
-      <span class="small"><span{% if not unit.notes %} class="missing"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span>
+      <span class="small"><span>{{ "Started" if unit.started else "Not started" }}</span>
+      <span{% if not unit.notes %} class="missing"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span>
       <span{% if not unit.questions %} class="missing"{% endif %}>{{ count(unit.questions, "question", "questions") }}</span></span>
     </span>
   </li>

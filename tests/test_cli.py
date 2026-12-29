@@ -41,6 +41,18 @@ def test_backup_and_restore(run, config):
         assert con.execute("SELECT count(*) FROM course").fetchone()[0] == 2
 
 
+def test_restoring_from_the_backup_folder(run, config):
+    run("load-semester", "examples/semester-example.yaml")
+    config.sources_dir.mkdir()
+    (config.sources_dir / "a.pdf").write_text("x")
+    run("backup")
+    config.db_path.unlink()
+    (config.sources_dir / "a.pdf").unlink()
+    code, text = run("restore", str(config.backup_dir))
+    assert code == 0 and "1 file" in text
+    assert (config.sources_dir / "a.pdf").read_text() == "x"
+
+
 def test_the_app_listens_on_this_computer_only(run, monkeypatch):
     seen = {}
     monkeypatch.setattr(cli.uvicorn, "run", lambda app, **options: seen.update(options))
