@@ -168,3 +168,14 @@ def test_the_backup_page_says_how_many_files_are_covered(owner, config):
     (config.sources_dir / "a.pdf").write_text("x")
     owner.post("/backup")
     assert "1 file" in words(owner.get("/backup"))
+
+
+def test_the_page_refuses_the_backup_of_another_install(owner, tmp_path, config):
+    usb = tmp_path / "usb"
+    (usb / "files" / "current" / "sources-private").mkdir(parents=True)
+    (usb / "files" / "current" / "sources-private" / "old.pdf").write_text("old")
+    (usb / "exam-desk-install.txt").write_text("someone-else")
+    response = owner.post("/backup/second", data={"folder": str(usb)})
+    assert response.status_code == 400
+    assert "another install" in words(response) and "restore" in words(response)
+    assert backup.second_folder(config) is None

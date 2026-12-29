@@ -123,8 +123,8 @@ def test_a_zip_made_now_holds_and_restores_every_file(filled, new_laptop):
 
 def test_a_deleted_file_is_kept_for_14_days_then_goes(filled):
     file = write(filled.sources_dir / "C1" / "gone.pdf")
-    backup.daily_backup(filled, date(2030, 1, 1))
     write(filled.sources_dir / "stays.pdf")
+    backup.daily_backup(filled, date(2030, 1, 1))
     file.unlink()
     backup.daily_backup(filled, date(2030, 1, 2))
     files = filled.backup_dir / "files"
@@ -263,7 +263,7 @@ def test_the_zip_holds_the_database_and_readable_json(filled):
         assert sorted(z.namelist()) == ["exam_desk.db", "export.json"]
         data = json.loads(z.read("export.json"))
     assert data["tables"]["course"][0]["name"] == "Theory of Tea"
-    assert data["migrations"] == ["0001_foundation"]
+    assert data["migrations"] == ["0001_foundation", "0002_install_id"]
 
 
 def test_two_backups_in_one_second_do_not_overwrite_each_other(filled):
@@ -340,3 +340,178 @@ def test_the_second_folder_can_be_cleared(filled, tmp_path):
     backup.set_second_folder(filled, str(second), date(2030, 1, 1))
     backup.set_second_folder(filled, "  ", date(2030, 1, 1))
     assert backup.second_folder(filled) is None
+
+
+# --- Another install's backup in the second folder
+
+def snapshot(folder):
+    return {p.relative_to(folder).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+            for p in folder.rglob("*") if p.is_file()}
+
+
+@pytest.fixture
+def old_usb(filled, tmp_path):
+    """The second folder of an old laptop: 3 files and 14 daily databases."""
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    backup.set_second_folder(filled, str(usb), date(2030, 1, 1))
+    for name in ("a.pdf", "b.pdf", "c.pdf"):
+        write(filled.sources_dir / name, "old " + name)
+    run_days(filled, date(2030, 1, 1), 20)
+    backup.backup_now(filled)
+    return usb
+
+
+@pytest.fixture
+def new_install(new_laptop):
+    """A fresh install that already has one new file."""
+    db.migrate(new_laptop.db_path, new_laptop.backup_dir)
+    write(new_laptop.sources_dir / "new.pdf", "new")
+    return new_laptop
+
+
+def test_the_backup_of_another_install_is_refused_and_untouched(old_usb, new_install):
+    before = snapshot(old_usb)
+    with pytest.raises(backup.BackupError, match="another install.*restore"):
+        backup.set_second_folder(new_install, str(old_usb), date(2030, 2, 1))
+    run_days(new_install, date(2030, 2, 1), 30)
+    assert snapshot(old_usb) == before
+    assert backup.second_folder(new_install) is None
+
+
+def test_a_refused_folder_keeps_the_earlier_choice(old_usb, new_install, tmp_path):
+    own = tmp_path / "own"
+    own.mkdir()
+    backup.set_second_folder(new_install, str(own), date(2030, 2, 1))
+    with pytest.raises(backup.BackupError):
+        backup.set_second_folder(new_install, str(old_usb), date(2030, 2, 1))
+    assert backup.second_folder(new_install) == str(own)
+
+
+def test_after_restoring_it_the_folder_is_accepted(old_usb, new_laptop):
+    backup.restore(old_usb, new_laptop)
+    write(new_laptop.sources_dir / "new.pdf", "new")
+    backup.set_second_folder(new_laptop, str(old_usb), date(2030, 2, 1))
+    assert set(files_in(old_usb / "files" / "current" / "sources-private")) == {
+        "a.pdf", "b.pdf", "c.pdf", "new.pdf"}
+    assert backup.warning(new_laptop) is None
+
+
+@pytest.mark.parametrize("left", ["files/current/sources-private/a.pdf",
+                                  "files/deleted/2030-01-01/sources-private/a.pdf",
+                                  "daily/2030-01-01.db", "manual/exam-desk-2030-01-01-100000.zip"])
+def test_a_backup_that_does_not_say_whose_it_is_is_refused_too(new_install, tmp_path, left):
+    usb = tmp_path / "unmarked"
+    write(usb / left, "someone's")
+    before = snapshot(usb)
+    with pytest.raises(backup.BackupError, match="empty folder"):
+        backup.set_second_folder(new_install, str(usb), date(2030, 2, 1))
+    assert snapshot(usb) == before
+
+
+def test_other_things_on_a_drive_do_not_matter(new_install, tmp_path):
+    usb = tmp_path / "holiday-usb"
+    write(usb / "photos" / "beach.jpg")
+    backup.set_second_folder(new_install, str(usb), date(2030, 2, 1))
+    assert (usb / "files" / "current" / "sources-private" / "new.pdf").exists()
+    assert (usb / "photos" / "beach.jpg").exists()
+
+
+def test_a_swapped_drive_is_left_alone_and_you_are_warned(old_usb, new_install, tmp_path):
+    drive = tmp_path / "drive"
+    drive.mkdir()
+    backup.set_second_folder(new_install, str(drive), date(2030, 2, 1))
+    shutil.rmtree(drive)
+    old_usb.rename(drive)  # another stick, same drive letter
+    before = snapshot(drive)
+    run_days(new_install, date(2030, 2, 2), 30)
+    backup.backup_now(new_install)
+    assert snapshot(drive) == before
+    assert "another install" in backup.warning(new_install)
+
+
+# --- Many files gone at once
+
+def current_and_deleted(config):
+    files = config.backup_dir / "files"
+    return (set(files_in(files / "current" / "sources-private")),
+            {p.rsplit("/", 1)[-1] for p in files_in(files / "deleted")})
+
+
+def with_files(config, *names):
+    for name in names:
+        write(config.sources_dir / name)
+    backup.daily_backup(config, date(2030, 1, 1))
+
+
+def test_if_more_than_half_vanish_they_are_kept_and_you_are_warned(filled):
+    with_files(filled, "1", "2", "3", "4", "5")
+    for name in ("1", "2", "3"):
+        (filled.sources_dir / name).unlink()
+    write(filled.sources_dir / "new")
+    backup.daily_backup(filled, date(2030, 1, 2))
+    # New files are still backed up.
+    assert current_and_deleted(filled) == ({"1", "2", "3", "4", "5", "new"}, set())
+    assert "3 files" in backup.warning(filled) and "sources-private" in backup.warning(filled)
+
+
+def test_exactly_half_is_a_normal_deletion(filled):
+    with_files(filled, "1", "2", "3", "4")
+    for name in ("1", "2"):
+        (filled.sources_dir / name).unlink()
+    backup.daily_backup(filled, date(2030, 1, 2))
+    assert current_and_deleted(filled) == ({"3", "4"}, {"1", "2"})
+    assert backup.warning(filled) is None
+
+
+def test_kept_files_stay_kept_when_many_new_ones_arrive(filled, tmp_path):
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    backup.set_second_folder(filled, str(usb), date(2030, 1, 1))
+    with_files(filled, "1", "2", "3")
+    for name in ("1", "2", "3"):
+        (filled.sources_dir / name).unlink()
+    for n in range(40):
+        write(filled.sources_dir / f"new-{n}")
+        backup.daily_backup(filled, date(2030, 1, 2) + timedelta(days=n))
+    for place in (filled.backup_dir, usb):
+        kept = files_in(place / "files" / "current" / "sources-private")
+        assert {"1", "2", "3"} <= set(kept) and len(kept) == 43
+    assert "3 files" in backup.warning(filled)
+
+
+def test_a_normal_deletion_still_works_while_others_are_kept(filled):
+    with_files(filled, "1", "2", "3")
+    for name in ("1", "2", "3"):
+        (filled.sources_dir / name).unlink()
+    for name in ("a", "b", "c"):
+        write(filled.sources_dir / name)
+    backup.daily_backup(filled, date(2030, 1, 2))
+    (filled.sources_dir / "a").unlink()
+    backup.daily_backup(filled, date(2030, 1, 3))
+    assert current_and_deleted(filled) == ({"1", "2", "3", "b", "c"}, {"a"})
+
+
+@pytest.mark.parametrize("how", ["put back", "deleted from the copy"])
+def test_the_warning_ends_when_you_settle_it(filled, how):
+    with_files(filled, "1", "2", "3")
+    for name in ("1", "2"):
+        (filled.sources_dir / name).unlink()
+    backup.daily_backup(filled, date(2030, 1, 2))
+    assert backup.warning(filled)
+    for name in ("1", "2"):
+        if how == "put back":
+            write(filled.sources_dir / name)
+        else:
+            (filled.backup_dir / "files" / "current" / "sources-private" / name).unlink()
+    backup.daily_backup(filled, date(2030, 1, 3))
+    assert backup.warning(filled) is None
+
+
+def test_a_damaged_list_of_kept_files_stops_all_moving(filled):
+    with_files(filled, "1", "2", "3")
+    write(filled.backup_dir / "files" / "kept.json", "{broken")
+    (filled.sources_dir / "1").unlink()
+    run_days(filled, date(2030, 1, 2), 30)
+    assert current_and_deleted(filled) == ({"1", "2", "3"}, set())
+    assert "kept.json" in backup.warning(filled)

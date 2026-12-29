@@ -63,3 +63,15 @@ def test_links_between_tables_are_enforced(ready):
             con.execute(
                 "INSERT INTO unit (id, course_id, number) VALUES ('u', 'no-such-course', 1)"
             )
+
+
+def test_every_install_gets_its_own_id_and_keeps_it(ready, tmp_path):
+    def install_id(path):
+        with db.open_db(path) as con:
+            return con.execute("SELECT value FROM setting WHERE key = 'install_id'").fetchone()[0]
+
+    first = install_id(ready.db_path)
+    db.migrate(ready.db_path, ready.backup_dir)
+    assert install_id(ready.db_path) == first and len(first) == 32
+    db.migrate(tmp_path / "other.db", tmp_path / "b")
+    assert install_id(tmp_path / "other.db") != first
