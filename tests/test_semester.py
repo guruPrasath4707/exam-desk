@@ -1,0 +1,137 @@
+import pytest
+import yaml
+
+from exam_desk import db
+from exam_desk.semester import SemesterError, load_semester_file
+
+from tests.conftest import EXAMPLE
+
+
+def example():
+    with open(EXAMPLE, encoding="utf8") as f:
+        return yaml.safe_load(f)
+
+
+def load(config, data, tmp_path):
+    path = tmp_path / "semester.yaml"
+    path.write_text(yaml.safe_dump(data), encoding="utf8")
+    with db.open_db(config.db_path) as con:
+        return load_semester_file(con, path)
+
+
+def rows(config, sql):
+    with db.open_db(config.db_path) as con:
+        return [tuple(r) for r in con.execute(sql)]
+
+
+def test_loads_the_example(ready, tmp_path):
+    report = load(ready, example(), tmp_path)
+    assert rows(ready, "SELECT id FROM course ORDER BY position") == [
+        ("ex1-tea",), ("ex1-elective",)]
+    assert rows(ready, "SELECT id FROM topic ORDER BY position") == [
+        ("ex1-tea-u1-t01",), ("ex1-tea-u1-t02",)]
+    assert "ex1-tea" in report.added
+
+
+def test_a_missing_code_stays_missing(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    assert rows(ready, "SELECT code FROM course WHERE id = 'ex1-elective'") == [(None,)]
+
+
+def test_loading_again_changes_nothing(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    report = load(ready, example(), tmp_path)
+    assert (report.added, report.changed, report.not_in_file) == ([], [], [])
+
+
+def test_a_corrected_code_and_title_keep_the_same_ids(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    data = example()
+    data["courses"][0]["code"] = "EX999T"
+    data["courses"][0]["units"][0]["title"] = "All about leaves"
+    report = load(ready, data, tmp_path)
+    assert report.changed == ["ex1-tea", "ex1-tea-u1"]
+    assert rows(ready, "SELECT id, code FROM course WHERE code = 'EX999T'") == [
+        ("ex1-tea", "EX999T")]
+
+
+def test_something_removed_from_the_file_is_kept_and_reported(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    data = example()
+    del data["courses"][0]["units"][0]["topics"][1]
+    report = load(ready, data, tmp_path)
+    assert report.not_in_file == ["ex1-tea-u1-t02"]
+    assert rows(ready, "SELECT count(*) FROM topic") == [(2,)]
+
+
+def test_swapping_two_unit_numbers_works(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    data = example()
+    units = data["courses"][0]["units"]
+    units[0]["number"], units[1]["number"] = 2, 1
+    load(ready, data, tmp_path)
+    assert rows(ready, "SELECT id FROM unit ORDER BY number") == [
+        ("ex1-tea-u2",), ("ex1-tea-u1",)]
+
+
+def break_duplicate_id(d):
+    d["courses"][1]["id"] = "ex1-tea"
+
+
+def break_missing_id(d):
+    del d["courses"][0]["units"][0]["id"]
+
+
+def break_missing_name(d):
+    d["courses"][0]["name"] = None
+
+
+def break_status(d):
+    d["semester"]["status"] = "sometime"
+
+
+def break_unknown_field(d):
+    d["courses"][0]["credit"] = 4
+
+
+def break_credits(d):
+    d["courses"][0]["credits"] = "four"
+
+
+def break_date(d):
+    d["semester"]["starts"] = "soon"
+
+
+@pytest.mark.parametrize("damage, message", [
+    (break_duplicate_id, "ex1-tea"),
+    (break_missing_id, "id"),
+    (break_missing_name, "name"),
+    (break_status, "status"),
+    (break_unknown_field, "credit"),
+    (break_credits, "credits"),
+    (break_date, "starts"),
+])
+def test_a_wrong_file_is_refused_whole(ready, tmp_path, damage, message):
+    data = example()
+    damage(data)
+    with pytest.raises(SemesterError, match=message):
+        load(ready, data, tmp_path)
+    assert rows(ready, "SELECT count(*) FROM course") == [(0,)]
+
+
+def test_an_id_cannot_move_to_another_course(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    data = example()
+    unit = data["courses"][0]["units"].pop(1)
+    data["courses"][1]["units"] = [unit]
+    with pytest.raises(SemesterError, match="ex1-tea-u2"):
+        load(ready, data, tmp_path)
+
+
+@pytest.mark.parametrize("text", ["", "just words", "a: [1", "courses: 5"])
+def test_a_file_that_is_not_a_semester_is_refused(ready, tmp_path, text):
+    path = tmp_path / "bad.yaml"
+    path.write_text(text, encoding="utf8")
+    with pytest.raises(SemesterError):
+        with db.open_db(ready.db_path) as con:
+            load_semester_file(con, path)

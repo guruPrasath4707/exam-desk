@@ -1,0 +1,48 @@
+"""Builds the web app from its parts."""
+
+import threading
+import time
+from datetime import date
+
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from . import auth, db
+from .config import Config
+from .pages import backup, courses
+from .render import HERE, make_daily_backup, page
+
+HOSTS = ["localhost", "127.0.0.1", "*.ts.net"]  # this laptop, and its Tailscale name
+
+
+def not_found(request: Request, error: HTTPException):
+    return page(request, "not_found.html", 404)
+
+
+def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAPI:
+    db.migrate(config.db_path, config.backup_dir)
+
+    app = FastAPI(openapi_url=None, exception_handlers={404: not_found})
+    app.state.config = config
+    app.state.today = today
+    app.state.limiter = auth.LoginLimiter(clock)
+    app.state.backup_lock = threading.Lock()
+    app.state.backed_up_on = None
+    app.state.daily_backup_problem = None
+
+    # The last one added runs first: host name, then cookie, then login check.
+    app.middleware("http")(auth.guard)
+    app.add_middleware(
+        SessionMiddleware, secret_key=auth.cookie_secret(config), https_only=True, same_site="lax")
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
+
+    app.include_router(auth.router)
+    app.include_router(courses.router)
+    app.include_router(backup.router)
+    app.mount("/static", StaticFiles(directory=HERE / "static"))
+
+    make_daily_backup(app)
+    return app

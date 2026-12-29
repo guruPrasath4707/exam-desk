@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Backup{% endblock %}
+{% block main %}
+<h1>Backup</h1>
+<p>A backup holds the database: courses, units and everything you enter. It does not hold <code>.env</code> or the files in <code>sources-private/</code>.</p>
+<div class="actions">
+  <form method="post" action="/backup"><button>Back up now</button></form>
+  <a class="button quiet" href="/backup/export.json">Download JSON</a>
+</div>
+
+<h2>Backups you made</h2>
+{% if manual %}
+<ul>
+  {% for file in manual %}
+  <li><a href="/backup/files/{{ file.name }}">{{ file.name }}</a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="missing">None yet.</p>
+{% endif %}
+
+<h2>Daily backups</h2>
+<p>Made on the first use of each day. The last {{ keep_daily }} are kept.
+{% if daily %}Latest: {{ daily[0].stem }}.{% else %}<span class="missing">None yet.</span>{% endif %}</p>
+
+<h2>Second copy</h2>
+<form method="post" action="/backup/second" class="stack">
+  <label for="folder">Folder off this laptop</label>
+  <p id="folder-help" class="small">For example a USB drive, or a folder that syncs to your own private storage. Write the full path. Leave it empty to switch this off.</p>
+  <input id="folder" name="folder" value="{{ folder }}" aria-describedby="folder-help{% if problem %} folder-problem{% endif %}"{% if problem %} aria-invalid="true"{% endif %}>
+  {% if problem %}<p id="folder-problem" class="warning" role="alert">{{ problem }}</p>{% endif %}
+  <button>Save folder</button>
+</form>
+
+<h2>Restore</h2>
+<p>Stop the app, move <code>data/exam_desk.db</code> somewhere safe, then run:</p>
+<pre><code>python -m exam_desk restore path/to/backup.zip</code></pre>
+{% endblock %}

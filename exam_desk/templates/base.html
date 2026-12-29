@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - Exam Desk</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <nav aria-label="Main">
+      <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Courses</a>
+      <a href="/backup" {% if request.url.path.startswith("/backup") %}aria-current="page"{% endif %}>Backup</a>
+    </nav>
+    <form method="post" action="/logout"><button class="quiet">Log out</button></form>
+  </header>
+  <main id="main" tabindex="-1">
+    {% for warning in warnings %}
+    <p class="warning" role="alert"><strong>Warning:</strong> {{ warning }}. <a href="/backup">Open Backup</a></p>
+    {% endfor %}
+    {% block main %}{% endblock %}
+  </main>
+</body>
+</html>

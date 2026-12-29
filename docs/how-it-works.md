@@ -1,0 +1,50 @@
+# How the code works
+
+Written so you can explain it yourself. Updated after each phase.
+
+## Phase 0: what happens when you open a course
+
+1. `python -m exam_desk` runs `main()` in `__main__.py`. With no command it calls `start()`.
+2. `config.py` reads `.env`. If a secret is empty it raises `ConfigError` and nothing starts.
+3. `create_app()` in `web.py` first calls `db.migrate()`, so the tables are up to date. Then it connects the parts and makes today's backup.
+4. The browser asks for `/courses/s4-pqt`. Before any page code runs, the request passes three checks:
+   - **Host name.** Only `localhost`, `127.0.0.1` and Tailscale names are accepted.
+   - **Cookie.** The signature is checked. A changed cookie counts as no cookie.
+   - **`guard()` in `auth.py`.** Not logged in means no page.
+5. `show_course()` in `pages/courses.py` runs two SQL queries and passes the rows to `course.html`.
+6. `page()` in `render.py` adds backup warnings and builds the HTML.
+
+## The ideas worth knowing
+
+**Locked by default.** `guard()` sits in front of everything and lets only `/login` through. A new page needs no extra code to be safe. The other way round, marking each private page, fails the day you forget one.
+
+**Signed cookie.** The cookie says "owner: true" in readable form. What protects it is a signature made with a secret only the server has. Change one letter and the signature no longer matches.
+
+**`compare_digest`.** Normal `==` stops at the first wrong letter, so its timing can give away how much of a key was right. `compare_digest` always takes the same time.
+
+**Forms from other sites.** Another site could contain a form that posts to this app, and your browser would send your cookie with it. Browsers also send an `Origin` header naming the real site, so `from_this_site()` compares it with our own address.
+
+**Migrations.** Each file in `migrations/` runs once, in order, inside a transaction: all of it or none of it. The `migration` table remembers which ones ran. Never edit one that has run. Add the next number.
+
+**Permanent ids.** `s4-daa-u2` says nothing about the course code, so correcting a code changes one column and breaks no links.
+
+**Check first, then write.** `read_file()` in `semester.py` checks the whole YAML file and lists every problem before the database is touched.
+
+**Safe copies.** Copying a database file while it is being written can give a broken copy. SQLite's own `backup()` cannot. The copy also gets a `.part` name until it is complete.
+
+## Change it yourself
+
+| To | Look at |
+|---|---|
+| Change wording on a page | `templates/` |
+| Change colours | the top of `static/style.css` |
+| Add a page | a function in `pages/`, a template, a test |
+| Add a column | a new file in `migrations/` |
+| Change how long the login lasts | `SessionMiddleware` in `web.py` (`max_age`, in seconds) |
+
+## Test yourself
+
+1. Why does the login page carry its own copy of the styles?
+2. What happens to a unit that you delete from the YAML file?
+3. Why does the login limit count wrong keys for the whole app, not per phone?
+4. Which test fails if someone changes `127.0.0.1` to `0.0.0.0`?
