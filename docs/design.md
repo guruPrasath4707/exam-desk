@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026. Phase 0 is being built.
+Status: approved on 30 December 2026. Phase 0 is built and waits for the owner to use it.
 
 ## What it is for
 
@@ -51,7 +51,7 @@ regulation > semester > course > unit > topic
 | regulation | id, name |
 | semester | id, regulation, number, dates, status (past, current, archived), SGPA and credits for past ones |
 | course | id, semester, code, name, credits, syllabus version, code confirmed or not, scheme source, classes held, classes attended |
-| unit | id, course, number, title, source |
+| unit | id, course, number, title, syllabus text, source |
 | topic | id, unit, position, title |
 | note_point | unit, topic, kind (summary, formula), text, file, page, status |
 | material | unit, topic, kind (file, link, visual), title, path or address, fingerprint, source, date, campus, faculty, status, wrong flag and reason |
@@ -147,8 +147,8 @@ A submitted attempt that is not marked yet stays at the top until you mark it.
 - All files live in `sources-private/<course code>/unit-<n>/`. The app reads them there and also saves uploads there, under their own names. If a different file with that name exists, it refuses and asks.
 - A fingerprint of each file finds it again if a folder moves.
 - Deleting in the app asks once, then deletes the file. A copy stays in backups for 14 days.
-- Daily backup on first start: a safe database copy, plus any new files. The last 14 days are kept.
-- "Back up now" makes one zip: database, JSON and files.
+- Daily backup on the first use of each day, also if the app was left running: a safe database copy, plus any new files from Phase 2 on. The last 14 are kept.
+- "Back up now" makes one zip: database and JSON, and files from Phase 2 on.
 - If the second folder is set, each backup is copied there. If that fails, every page shows a warning.
 - Restore is a command. It refuses to write over a database that has data.
 - A backup is taken before every migration.
@@ -173,6 +173,8 @@ exam_desk/
   auth.py           login, cookie, rate limit
   semester.py       loads a semester file
   backup.py
+  render.py         turns templates into pages
+  web.py            builds the app
   marks.py          sums only: no web, no database
   revision.py       queue sums only: no web, no database
   pages/            one file per area
@@ -187,7 +189,7 @@ sources-private/    ignored by git: your files
 
 Marks and queue sums are separate from the web code so you can read, test and explain them alone.
 
-**Libraries:** FastAPI, Uvicorn, Jinja2, python-multipart, itsdangerous (signed cookies), PyYAML, markdown-it-py. Tests use pytest and httpx. HTMX and KaTeX (maths) are ready-made files stored in the repo with their licences, so pages work without the internet.
+**Libraries:** FastAPI, Uvicorn, Jinja2, python-multipart, itsdangerous (signed cookies), PyYAML, python-dotenv, and markdown-it-py from Phase 2. Tests use pytest and httpx2. HTMX and KaTeX (maths) are ready-made files stored in the repo with their licences, so pages work without the internet. Each is added in the first phase that needs it; Phase 0 uses no JavaScript.
 
 ## Tests per phase
 

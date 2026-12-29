@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+
+{% macro course_list(semester) %}
+{% if courses[semester.id] %}
+<ul class="ruled">
+  {% for course in courses[semester.id] %}
+  <li>
+    <span class="margin">{% if course.credits is not none %}{{ course.credits }}<span class="unit-word"> cr</span>{% else %}?{% endif %}</span>
+    <span class="line">
+      <a href="/courses/{{ course.id }}">{{ course.name }}</a>
+      <span class="small">{% if course.code %}{{ course.code }}{% if not course.code_confirmed %} (unconfirmed){% endif %}{% else %}Code not known yet{% endif %}</span>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="missing">No courses yet.</p>
+{% endif %}
+{% endmacro %}
+
+{% block main %}
+{% if current %}
+{% for semester in current %}
+{% if loop.first %}<h1>{{ semester.name }}</h1>{% else %}<h2>{{ semester.name }}</h2>{% endif %}
+{{ course_list(semester) }}
+{% endfor %}
+{% else %}
+<h1>Courses</h1>
+<p>No current semester is loaded. Put its file in <code>data/semesters/</code>, then run:</p>
+<pre><code>python -m exam_desk load-semester data/semesters/your-file.yaml</code></pre>
+<p>Copy <code>examples/semester-example.yaml</code> to start one.</p>
+{% endif %}
+{% if earlier %}
+<h2>Earlier semesters</h2>
+{% for semester in earlier %}
+<h3>{{ semester.name }}{% if semester.status == "archived" %} (archived){% endif %}</h3>
+{{ course_list(semester) }}
+{% endfor %}
+{% endif %}
+{% endblock %}

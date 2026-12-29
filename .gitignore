@@ -9,6 +9,9 @@
 *.db
 *.sqlite
 *.sqlite3
+*.db-*
+exam-desk-*.zip
+exam-desk-*.json
 data/
 sources-private/
 vault/
@@ -17,3 +20,4 @@ vault/
 # python
 __pycache__/
 .venv/
+.pytest_cache/

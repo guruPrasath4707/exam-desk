@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Unit {{ unit.number }}, {{ course.name }}{% endblock %}
+{% block main %}
+<p class="path"><a href="/">{{ course.semester_name }}</a> / <a href="/courses/{{ course.id }}">{{ course.name }}</a></p>
+<h1>Unit {{ unit.number }}: {{ unit.title or "title not known yet" }}</h1>
+<p><span{% if not unit.notes %} class="missing"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span>
+<span{% if not unit.questions %} class="missing"{% endif %}>{{ count(unit.questions, "question", "questions") }}</span></p>
+<h2>Syllabus</h2>
+{% if unit.syllabus %}
+<p>{{ unit.syllabus }}</p>
+<p class="small">Source: {{ unit.source or "none given" }}</p>
+{% else %}
+<p class="missing">No syllabus text yet.</p>
+{% endif %}
+<h2>Topics</h2>
+{% if topics %}
+<ol class="ruled">
+  {% for topic in topics %}
+  <li><span class="margin" aria-hidden="true">{{ loop.index }}</span><span class="line">{{ topic.title }}</span></li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="missing">No topics yet. Add them to the semester file and load the file again.</p>
+{% endif %}
+{% endblock %}
