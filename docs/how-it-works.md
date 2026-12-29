@@ -34,7 +34,9 @@ Written so you can explain it yourself. Updated after each phase.
 
 **Complete copies, not only new files.** If a dated backup held only that day's new files and was deleted after 14 days, an old PDF would vanish from every backup. So `copy_files()` in `backup.py` keeps one full copy equal to your folder, and only what you deleted or replaced goes to a dated folder that expires.
 
-**When in doubt, keep.** An empty or unreadable folder looks the same as "everything was deleted". `copy_files()` treats it as an accident: it changes nothing and warns you.
+**When in doubt, keep.** To a program, an accident looks the same as "you deleted these". If more than half of the files vanish at once, `copy_files()` keeps their copies and warns you. It also writes them to `kept.json`. Without that list, the vanished files would drop below half once enough new files arrived, and then expire after all.
+
+**Whose backup is it?** Every install has a random id in its database. `claim()` writes it into the second folder and checks it before each copy. Otherwise a new install would see the old files on the drive, not find them in its own folder, and treat them as deleted.
 
 **The started switch belongs to the page.** `semester.py` updates only the columns that come from the file, so loading it again leaves `started` alone.
 

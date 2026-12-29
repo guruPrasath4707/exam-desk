@@ -197,7 +197,9 @@ A submitted attempt that is not marked yet stays at the top until you mark it.
 
 - The daily backup runs on the first use of each day, also if the app was left running.
 - The second folder gets the same parts, and is filled as soon as you set it. If a copy fails, every page shows a warning.
-- If a whole folder is suddenly empty or cannot be opened, its copies are kept and you are warned. That is more likely an accident than a wish.
+- If more than half of the backed-up files in `sources-private/` or `data/semesters/` vanish at once, the copies are kept and you are warned. That is more likely an accident than a wish. They are listed in `files/kept.json` and stay kept, however many new files arrive, until you put them back or delete the copies yourself.
+- If a folder cannot be opened, nothing in its copy is changed.
+- Each install has its own id, and writes it into the second folder. A folder that holds another install's backup, or one that does not say whose it is, is refused and left untouched. This is checked at every backup, because another drive can get the same letter. A restored install keeps its id, so it can go on using its folder.
 - A file that cannot be read keeps its old copy.
 - Restore is a command. It takes a whole backup folder, a zip or one database copy. It refuses to write over a database that has data or over a file that differs, and checks this before writing anything.
 - A backup is taken before every migration.
@@ -270,7 +272,7 @@ Marks and queue sums are separate from the web code so you can read, test and ex
 
 | Phase | Must pass |
 |---|---|
-| 0 | Every route and file refuses a logged-out request; a backup restores into an empty database; a file added 40 days ago restores from the main and the second folder; a deleted file goes after 14 days; reloading a semester file changes no IDs; empty secrets stop the start |
+| 0 | Every route and file refuses a logged-out request; a backup restores into an empty database; a file added 40 days ago restores from the main and the second folder; a deleted file goes after 14 days; another install's backup folder is refused and unchanged; files that vanish many at once stay; reloading a semester file changes no IDs; empty secrets stop the start |
 | 1 | Lost 0, 2, 4, 6, 9, 10 give 59, 62, 66, 70, 75, not possible; nothing graded gives 59; lost 10 gives A+ at 59, 19 gives A+ at 75, 20 gives A at 59, 50 gives C at 75, 51 gives no passing grade; a course with no paper shows 100 - lost |
 | 2 | Files need a login; original names are kept; a wrong item is hidden; backups contain files |
 | 3 | Importing the same file twice adds nothing; unit, topic, type, file and page are kept; a missing image is refused; images need a login |

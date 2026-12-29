@@ -6,6 +6,9 @@ files/current/    a complete copy of all your files; never expires
 files/deleted/    files you deleted or replaced, by date, for 14 days
 daily/            one database copy per day, the last 14
 manual/           zips made with "Back up now"; each holds everything
+files/kept.json   files that vanished many at once and are therefore kept
+
+The second folder also has exam-desk-install.txt, which says whose it is.
 
 data/backups/before-migration/ is made by db.migrate.
 """
@@ -28,6 +31,7 @@ from .config import Config
 KEEP_DAILY = 14  # database copies
 KEEP_DELETED_DAYS = 14
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+INSTALL_FILE = "exam-desk-install.txt"
 LOCK = threading.RLock()  # one backup at a time
 
 
@@ -72,8 +76,39 @@ def set_second_folder(config: Config, folder: str, today: date) -> None:
             if path.resolve().is_relative_to(ours.resolve()):
                 raise BackupError("Choose a folder outside the app's own folders.")
     with LOCK:
+        if folder:
+            try:
+                claim(config, path)
+            except OSError as error:
+                raise BackupError(f"Cannot use {folder}: {error.strerror or error}") from error
         put_setting(config, "second_backup_folder", folder or None)
         copy_everything(config, today)
+
+
+def claim(config: Config, folder: Path) -> None:
+    """Make sure this folder is ours, or free. Changes nothing if it is not."""
+    install_id = get_setting(config, "install_id")
+    owner = folder / INSTALL_FILE
+    if owner.exists():
+        if owner.read_text(encoding="utf8").strip() != install_id:
+            raise BackupError(
+                f"{folder} holds the backup of another install. Nothing in it was changed. "
+                f"To continue that install, restore it first: python -m exam_desk restore "
+                f'"{folder}". Otherwise choose an empty folder.')
+    elif holds_backup(folder):
+        raise BackupError(
+            f"{folder} holds a backup that does not say which install it belongs to. "
+            "Nothing in it was changed. If you need it, restore it. "
+            "Then choose an empty folder for new backups.")
+    else:
+        owner.write_text(install_id + "\n", encoding="utf8")
+
+
+def holds_backup(folder: Path) -> bool:
+    return bool(
+        list_files(folder / "files" / "current") or list_files(folder / "files" / "deleted")
+        or any(DAY.fullmatch(p.stem) for p in folder.glob("daily/*.db"))
+        or any(folder.glob("manual/exam-desk-*.zip")))
 
 
 # --- Copying files
@@ -128,10 +163,26 @@ def set_aside(file: Path, target: Path) -> None:
     os.replace(file, free)
 
 
+def vanished_many(gone: set, backed_up: set) -> bool:
+    """More than half at once is more likely an accident than a wish."""
+    return len(gone) * 2 > len(backed_up)
+
+
 def copy_files(config: Config, backups: Path, today: date) -> list[str]:
-    """Make backups/files/current equal to your files. Return what went wrong."""
+    """Make backups/files/current equal to your files. Return what went wrong.
+
+    Deleted files are set aside and expire. But if more than half vanish at once,
+    they stay in the copy, listed in kept.json. Without that list they would fall
+    below half as soon as enough new files arrive, and expire after all.
+    """
     problems = []
     deleted = backups / "files" / "deleted"
+    kept_file = backups / "files" / "kept.json"
+    try:
+        kept = set(json.loads(kept_file.read_text(encoding="utf8"))) if kept_file.exists() else set()
+    except (OSError, ValueError, TypeError) as error:
+        return [f"{kept_file} could not be read, so no files were copied or removed: {error}"]
+
     for name, source in source_folders(config).items():
         copy = backups / "files" / "current" / name
         try:
@@ -140,14 +191,29 @@ def copy_files(config: Config, backups: Path, today: date) -> list[str]:
             problems.append(f"{name} could not be read, so nothing in its copy was changed: "
                             f"{error.strerror or error}")
             continue
-        if copied and not ours:
-            # More likely a mistake than a wish. Deleting here could lose everything.
-            problems.append(f"{name} is empty or missing, so its {len(copied)} backed-up "
-                            f"files were kept in {copy}")
+
+        gone = copied - ours
+        kept_here = {path for path in gone if f"{name}/{path.as_posix()}" in kept}
+        newly_gone = gone - kept_here
+        if vanished_many(newly_gone, copied - kept_here):
+            kept_here, newly_gone = gone, set()
+        # Save the list before anything moves.
+        kept = {k for k in kept if not k.startswith(name + "/")} | {
+            f"{name}/{path.as_posix()}" for path in kept_here}
+        try:
+            save_kept(kept_file, kept)
+        except OSError as error:
+            problems.append(f"{kept_file}: {error.strerror or error}")
             continue
+        if kept_here:
+            number = len(kept_here)
+            problems.append(
+                f"{number} file{'' if number == 1 else 's'} vanished from {name}, more than half "
+                f"at once, so the copies were kept in {copy}. Put them back, or delete them "
+                "there too if you meant it")
 
         # Gone files first: a file may have become a folder with the same name.
-        for path in sorted(copied - ours):
+        for path in sorted(newly_gone):
             try:
                 set_aside(copy / path, deleted / today.isoformat() / name / path)
             except OSError as error:
@@ -169,6 +235,16 @@ def copy_files(config: Config, backups: Path, today: date) -> list[str]:
     return problems
 
 
+def save_kept(file: Path, kept: set[str]) -> None:
+    if not kept:
+        file.unlink(missing_ok=True)
+        return
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_name(file.name + ".part")
+    part.write_text(json.dumps(sorted(kept), indent=2, ensure_ascii=False), encoding="utf8")
+    os.replace(part, file)
+
+
 def remove_empty_folders(folder: Path) -> None:
     for path in sorted(folder.rglob("*"), reverse=True):  # deepest first
         if path.is_dir() and not any(path.iterdir()):
@@ -188,6 +264,8 @@ def copy_everything(config: Config, today: date, made: Path | None = None) -> No
         try:
             problems += [f"In the second folder: {p}" for p in second_copy(
                 config, Path(second), today, made)]
+        except BackupError as error:
+            problems.append(f"The second backup copy was not made. {error}".rstrip("."))
         except OSError as error:
             problems.append(f"The second backup copy to {second} failed: {error.strerror or error}")
     # The two copies usually hit the same problem; the first few tell enough.
@@ -200,6 +278,7 @@ def copy_everything(config: Config, today: date, made: Path | None = None) -> No
 def second_copy(config: Config, second: Path, today: date, made: Path | None) -> list[str]:
     if not second.is_dir():
         raise FileNotFoundError(2, "the folder is not there")
+    claim(config, second)  # each time: another drive may have the same letter
     daily = second / "daily" / f"{today.isoformat()}.db"
     if not daily.exists():
         db.copy_database(config.db_path, daily)

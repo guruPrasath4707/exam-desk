@@ -70,7 +70,11 @@ On the first use of each day the app updates `data/backups/`:
 - `files/deleted/` keeps files you deleted or replaced for 14 days.
 - `daily/` keeps the last 14 copies of the database.
 
-Set a second folder on the Backup page, for example a USB drive. It gets the same complete copy.
+Set a second folder on the Backup page, for example a USB drive. It gets the same complete copy. The app refuses a folder that holds another install's backup, and changes nothing in it.
+
+Moving to a new laptop? Restore first, then set the second folder.
+
+If more than half of your files vanish at once, their copies are kept and every page warns you. Put the files back, or delete the copies from `files/current/` in each backup folder if you meant it.
 
 "Back up now" makes one zip with everything. These zips are never deleted for you, so clear old ones when they take too much space.
 
