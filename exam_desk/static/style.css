@@ -35,7 +35,7 @@ a { color: var(--pen); }
 .margin { padding: .7rem .6rem .7rem 0; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; border-right: 2px solid var(--rule); }
 .line { padding: .7rem 0 .7rem .85rem; }
 .line .small { display: block; }
-.line .small span + span, p > span + span { margin-left: .75rem; }
+.line .small span, p > span { display: inline-block; margin-right: .75rem; }
 .unit-word { font-size: .8rem; }
 
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem 1.5rem; }
@@ -46,6 +46,7 @@ button, .button { display: inline-block; font: inherit; font-weight: 600; min-he
 .quiet { background: transparent; color: var(--pen); }
 header .quiet { border-color: transparent; padding-right: 0; font-weight: 400; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.switch { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
 .stack { display: grid; gap: .6rem; justify-items: start; }
 .stack p { margin: 0; }
 label { font-weight: 600; }

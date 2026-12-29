@@ -1,6 +1,9 @@
 """Courses, one course, one unit."""
 
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
 
 from .. import db
 from ..render import page
@@ -54,3 +57,13 @@ def show_unit(request: Request, unit_id: str):
         topics = con.execute(
             "SELECT * FROM topic WHERE unit_id = ? ORDER BY position", (unit_id,)).fetchall()
     return page(request, "unit.html", unit=unit, course=course, topics=topics)
+
+
+@router.post("/units/{unit_id}/started")
+def switch_started(request: Request, unit_id: str, started: Annotated[Literal["yes", "no"], Form()]):
+    with db.open_db(request.app.state.config.db_path) as con:
+        changed = con.execute(
+            "UPDATE unit SET started = ? WHERE id = ?", (started == "yes", unit_id)).rowcount
+    if not changed:
+        raise HTTPException(404)
+    return RedirectResponse(f"/units/{unit_id}", 303)

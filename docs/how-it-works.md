@@ -32,6 +32,12 @@ Written so you can explain it yourself. Updated after each phase.
 
 **Safe copies.** Copying a database file while it is being written can give a broken copy. SQLite's own `backup()` cannot. The copy also gets a `.part` name until it is complete.
 
+**Complete copies, not only new files.** If a dated backup held only that day's new files and was deleted after 14 days, an old PDF would vanish from every backup. So `copy_files()` in `backup.py` keeps one full copy equal to your folder, and only what you deleted or replaced goes to a dated folder that expires.
+
+**When in doubt, keep.** An empty or unreadable folder looks the same as "everything was deleted". `copy_files()` treats it as an accident: it changes nothing and warns you.
+
+**The started switch belongs to the page.** `semester.py` updates only the columns that come from the file, so loading it again leaves `started` alone.
+
 ## Change it yourself
 
 | To | Look at |
@@ -47,4 +53,5 @@ Written so you can explain it yourself. Updated after each phase.
 1. Why does the login page carry its own copy of the styles?
 2. What happens to a unit that you delete from the YAML file?
 3. Why does the login limit count wrong keys for the whole app, not per phone?
-4. Which test fails if someone changes `127.0.0.1` to `0.0.0.0`?
+4. You delete a PDF by mistake and notice 10 days later. Where is it? And after 20 days?
+5. Which test fails if someone changes `127.0.0.1` to `0.0.0.0`?

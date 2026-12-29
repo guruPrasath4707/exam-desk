@@ -135,3 +135,15 @@ def test_a_file_that_is_not_a_semester_is_refused(ready, tmp_path, text):
     with pytest.raises(SemesterError):
         with db.open_db(ready.db_path) as con:
             load_semester_file(con, path)
+
+
+def test_loading_again_keeps_the_started_switch(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    assert rows(ready, "SELECT started FROM unit") == [(0,), (0,)]
+    with db.open_db(ready.db_path) as con:
+        con.execute("UPDATE unit SET started = 1 WHERE id = 'ex1-tea-u1'")
+    data = example()
+    data["courses"][0]["units"][0]["title"] = "New title"
+    load(ready, data, tmp_path)
+    assert rows(ready, "SELECT started, title FROM unit WHERE id = 'ex1-tea-u1'") == [
+        (1, "New title")]

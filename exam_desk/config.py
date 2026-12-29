@@ -17,6 +17,11 @@ class Config:
     access_key: str = field(repr=False)
     session_secret: str = field(repr=False)
     db_path: Path
+    sources_dir: Path  # your study files
+
+    @property
+    def semesters_dir(self) -> Path:
+        return self.db_path.parent / "semesters"
 
     @property
     def backup_dir(self) -> Path:
@@ -35,4 +40,5 @@ def load_config(env: Mapping[str, str], root: Path = PROJECT) -> Config:
         access_key=secret("EXAM_DESK_ACCESS_KEY"),
         session_secret=secret("EXAM_DESK_SESSION_SECRET"),
         db_path=root / db_path,  # an absolute path in .env stays absolute
+        sources_dir=root / "sources-private",
     )

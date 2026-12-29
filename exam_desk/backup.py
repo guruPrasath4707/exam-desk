@@ -1,16 +1,23 @@
 """Backups, the JSON export and restoring.
 
-data/backups/daily/             one database copy per day, the last 14
-data/backups/manual/            zips made with "Back up now"
-data/backups/before-migration/  made by db.migrate
+The same layout is used in data/backups/ and in the second folder:
+
+files/current/    a complete copy of all your files; never expires
+files/deleted/    files you deleted or replaced, by date, for 14 days
+daily/            one database copy per day, the last 14
+manual/           zips made with "Back up now"; each holds everything
+
+data/backups/before-migration/ is made by db.migrate.
 """
 
+import filecmp
 import json
 import os
 import re
 import shutil
 import sqlite3
 import tempfile
+import threading
 import zipfile
 from datetime import date, datetime
 from pathlib import Path
@@ -18,8 +25,10 @@ from pathlib import Path
 from . import db
 from .config import Config
 
-KEEP_DAILY = 14
-DAILY_NAME = re.compile(r"\d{4}-\d{2}-\d{2}\.db")
+KEEP_DAILY = 14  # database copies
+KEEP_DELETED_DAYS = 14
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+LOCK = threading.RLock()  # one backup at a time
 
 
 class BackupError(Exception):
@@ -50,84 +59,200 @@ def warning(config: Config) -> str | None:
     return get_setting(config, "backup_warning")
 
 
-def set_second_folder(config: Config, folder: str) -> None:
-    """Save where the second copy goes. An empty text switches it off."""
+def set_second_folder(config: Config, folder: str, today: date) -> None:
+    """Save where the second copy goes and fill it. An empty text switches it off."""
     folder = folder.strip()
     if folder:
         path = Path(folder)
-        data = config.db_path.parent.resolve()
         if not path.is_absolute():
             raise BackupError("Write the full path, starting from the drive or /.")
         if not path.is_dir():
             raise BackupError(f"There is no folder at {folder}.")
-        if path.resolve().is_relative_to(data):
-            raise BackupError("Choose a folder outside the app's own data folder.")
-    put_setting(config, "second_backup_folder", folder or None)
-    if not folder:
-        put_setting(config, "backup_warning", None)
+        for ours in (config.db_path.parent, config.sources_dir):
+            if path.resolve().is_relative_to(ours.resolve()):
+                raise BackupError("Choose a folder outside the app's own folders.")
+    with LOCK:
+        put_setting(config, "second_backup_folder", folder or None)
+        copy_everything(config, today)
+
+
+# --- Copying files
+
+def source_folders(config: Config) -> dict[str, Path]:
+    """What gets backed up, and the name it has inside a backup."""
+    return {"sources-private": config.sources_dir, "semesters": config.semesters_dir}
+
+
+def list_files(folder: Path) -> set[Path]:
+    """All files under a folder, as paths relative to it."""
+    def stop(error: OSError):
+        raise error  # a folder we cannot open must not look like an empty one
+
+    if not folder.is_dir():
+        return set()
+    return {Path(place, name).relative_to(folder)
+            for place, _, names in os.walk(folder, onerror=stop)
+            for name in names if Path(place, name).is_file()}
+
+
+def same(a: Path, b: Path) -> bool:
+    one, two = a.stat(), b.stat()
+    if one.st_size != two.st_size:
+        return False
+    # USB drives round times, so a different time alone proves nothing.
+    return one.st_mtime_ns == two.st_mtime_ns or filecmp.cmp(a, b, shallow=False)
+
+
+def copy_file(source: Path, target: Path, old_goes_to: Path | None = None) -> None:
+    """Copy under a temporary name, so a cut-off copy never looks finished.
+
+    The old version is set aside only after the new one has been read in full.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.with_name(target.name + ".part")
+    shutil.copyfile(source, part)
+    times = source.stat()
+    os.utime(part, ns=(times.st_atime_ns, times.st_mtime_ns))
+    if old_goes_to and target.exists():
+        set_aside(target, old_goes_to)
+    os.replace(part, target)
+
+
+def set_aside(file: Path, target: Path) -> None:
+    """Move a deleted or replaced file away without losing one already there."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    free, number = target, 2
+    while free.exists():
+        free = target.with_name(f"{target.stem}-{number}{target.suffix}")
+        number += 1
+    os.replace(file, free)
+
+
+def copy_files(config: Config, backups: Path, today: date) -> list[str]:
+    """Make backups/files/current equal to your files. Return what went wrong."""
+    problems = []
+    deleted = backups / "files" / "deleted"
+    for name, source in source_folders(config).items():
+        copy = backups / "files" / "current" / name
+        try:
+            ours, copied = list_files(source), list_files(copy)
+        except OSError as error:
+            problems.append(f"{name} could not be read, so nothing in its copy was changed: "
+                            f"{error.strerror or error}")
+            continue
+        if copied and not ours:
+            # More likely a mistake than a wish. Deleting here could lose everything.
+            problems.append(f"{name} is empty or missing, so its {len(copied)} backed-up "
+                            f"files were kept in {copy}")
+            continue
+
+        # Gone files first: a file may have become a folder with the same name.
+        for path in sorted(copied - ours):
+            try:
+                set_aside(copy / path, deleted / today.isoformat() / name / path)
+            except OSError as error:
+                problems.append(f"{name}/{path.as_posix()}: {error.strerror or error}")
+        remove_empty_folders(copy)
+
+        for path in sorted(ours):
+            try:
+                if path not in copied or not same(source / path, copy / path):
+                    copy_file(source / path, copy / path, deleted / today.isoformat() / name / path)
+            except OSError as error:
+                problems.append(f"{name}/{path.as_posix()}: {error.strerror or error}")
+
+    if deleted.is_dir():
+        for day in list(deleted.iterdir()):
+            if DAY.fullmatch(day.name) and (
+                    today - date.fromisoformat(day.name)).days > KEEP_DELETED_DAYS:
+                shutil.rmtree(day)
+    return problems
+
+
+def remove_empty_folders(folder: Path) -> None:
+    for path in sorted(folder.rglob("*"), reverse=True):  # deepest first
+        if path.is_dir() and not any(path.iterdir()):
+            path.rmdir()
 
 
 # --- Making backups
 
-def copy_to_second_folder(config: Config, made: Path) -> None:
-    """Copy a finished backup to the second folder. A failure becomes a warning."""
-    folder = second_folder(config)
-    if not folder:
-        return
-    try:
-        target = Path(folder) / made.parent.name
-        target.mkdir(exist_ok=True)  # fails if the drive itself is not there
-        part = target / (made.name + ".part")
-        shutil.copyfile(made, part)
-        os.replace(part, target / made.name)
-        prune_daily(target)
-    except OSError as error:
-        put_setting(config, "backup_warning",
-                    f"The second backup copy to {folder} failed: {error.strerror or error}")
-    else:
-        put_setting(config, "backup_warning", None)
+def copy_everything(config: Config, today: date, made: Path | None = None) -> None:
+    """Copy all files, then repeat it all in the second folder.
+
+    Problems become a warning on every page. They never stop the other copies.
+    """
+    problems = copy_files(config, config.backup_dir, today)
+    second = second_folder(config)
+    if second:
+        try:
+            problems += [f"In the second folder: {p}" for p in second_copy(
+                config, Path(second), today, made)]
+        except OSError as error:
+            problems.append(f"The second backup copy to {second} failed: {error.strerror or error}")
+    # The two copies usually hit the same problem; the first few tell enough.
+    text = "; ".join(problems[:3])
+    if len(problems) > 3:
+        text += f"; and {len(problems) - 3} more"
+    put_setting(config, "backup_warning", text or None)
+
+
+def second_copy(config: Config, second: Path, today: date, made: Path | None) -> list[str]:
+    if not second.is_dir():
+        raise FileNotFoundError(2, "the folder is not there")
+    daily = second / "daily" / f"{today.isoformat()}.db"
+    if not daily.exists():
+        db.copy_database(config.db_path, daily)
+        prune_daily(daily.parent)
+    if made is not None:
+        copy_file(made, second / "manual" / made.name)
+    return copy_files(config, second, today)
 
 
 def prune_daily(folder: Path) -> None:
     """Keep the newest daily copies. Only touches files named like 2027-01-07.db."""
-    copies = sorted(p for p in folder.iterdir() if DAILY_NAME.fullmatch(p.name))
+    copies = sorted(p for p in folder.glob("*.db") if DAY.fullmatch(p.stem))
     for old in copies[:-KEEP_DAILY]:
         old.unlink()
 
 
 def daily_backup(config: Config, today: date) -> Path | None:
-    """Make today's copy. Returns None if today already has one."""
+    """Make today's backup. Returns None if today already has one."""
     target = config.backup_dir / "daily" / f"{today.isoformat()}.db"
-    if target.exists():
-        return None
-    db.copy_database(config.db_path, target)
-    prune_daily(target.parent)
-    copy_to_second_folder(config, target)
+    with LOCK:
+        if target.exists():
+            return None
+        db.copy_database(config.db_path, target)
+        prune_daily(target.parent)
+        copy_everything(config, today)
     return target
 
 
 def backup_now(config: Config) -> Path:
-    """Make one zip with a database copy and the JSON export."""
+    """Make one zip that holds everything: database, JSON export and all files."""
     folder = config.backup_dir / "manual"
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
-    target = folder / f"exam-desk-{stamp}.zip"
-    extra = 2
-    while target.exists():
-        target = folder / f"exam-desk-{stamp}-{extra}.zip"
-        extra += 1
+    with LOCK:
+        copy_files(config, config.backup_dir, date.today())
+        target, extra = folder / f"exam-desk-{stamp}.zip", 2
+        while target.exists():
+            target, extra = folder / f"exam-desk-{stamp}-{extra}.zip", extra + 1
 
-    part = target.with_name(target.name + ".part")
-    with tempfile.TemporaryDirectory() as temp:
-        copy = Path(temp) / "exam_desk.db"
-        db.copy_database(config.db_path, copy)
-        with db.open_db(copy) as con:  # export the copy, so both files match
-            data = export_data(con)
-        with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
-            z.write(copy, "exam_desk.db")
-            z.writestr("export.json", json.dumps(data, indent=2, ensure_ascii=False))
-    os.replace(part, target)
-    copy_to_second_folder(config, target)
+        part = target.with_name(target.name + ".part")
+        with tempfile.TemporaryDirectory() as temp:
+            copy = Path(temp) / "exam_desk.db"
+            db.copy_database(config.db_path, copy)
+            with db.open_db(copy) as con:  # export the copy, so both match
+                data = export_data(con)
+            with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
+                z.write(copy, "exam_desk.db")
+                z.writestr("export.json", json.dumps(data, indent=2, ensure_ascii=False))
+                current = config.backup_dir / "files" / "current"
+                for path in sorted(list_files(current)):
+                    z.write(current / path, "files/current/" + path.as_posix())
+        os.replace(part, target)
+        copy_everything(config, date.today(), target)
     return target
 
 
@@ -160,29 +285,72 @@ def has_data(path: Path) -> bool:
     return any(rows for name, rows in tables.items() if name != "setting")
 
 
-def restore(source: Path, target: Path, backup_dir: Path) -> None:
-    """Put a backup (.zip or .db) in place of an empty or missing database."""
-    if has_data(target):
-        raise BackupError(f"{target} already has data. Move it away first, then restore.")
+def newest_database(folder: Path) -> Path:
+    """The newest daily copy or zip in a backup folder. Their names hold the date."""
+    found = [(p.stem, "", p) for p in folder.glob("daily/*.db") if DAY.fullmatch(p.stem)]
+    for p in folder.glob("manual/exam-desk-*.zip"):
+        stamp = p.stem.removeprefix("exam-desk-")
+        found.append((stamp[:10], stamp, p))  # on the same day, a zip is the later one
+    if not found:
+        raise BackupError(f"{folder} has no database copy in daily/ or manual/.")
+    return max(found)[2]
+
+
+def restore(source: Path, config: Config) -> int:
+    """Restore a backup folder, a zip, or a single database copy.
+
+    Never writes over data or over a different file. Everything is checked
+    before anything is written. Returns the number of files restored.
+    """
+    if has_data(config.db_path):
+        raise BackupError(f"{config.db_path} already has data. Move it away first, then restore.")
 
     with tempfile.TemporaryDirectory() as temp:
         copy = Path(temp) / "exam_desk.db"
+        files = None
+        database = newest_database(source) if source.is_dir() else source
         try:
-            if source.suffix == ".zip":
-                with zipfile.ZipFile(source) as z:
-                    copy.write_bytes(z.read("exam_desk.db"))
+            if database.suffix == ".zip":
+                with zipfile.ZipFile(database) as z:
+                    # extractall drops ".." and drive letters from names.
+                    z.extractall(Path(temp) / "zip")
+                shutil.copyfile(Path(temp) / "zip" / "exam_desk.db", copy)
+                files = Path(temp) / "zip" / "files" / "current"
             else:
-                shutil.copyfile(source, copy)
+                shutil.copyfile(database, copy)
             with db.open_db(copy) as con:
                 damage = con.execute("PRAGMA integrity_check").fetchone()[0]
                 con.execute("SELECT count(*) FROM course")
-        except (OSError, KeyError, zipfile.BadZipFile, sqlite3.Error) as error:
-            raise BackupError(f"{source} is not an Exam Desk backup: {error}") from error
+        except (OSError, zipfile.BadZipFile, sqlite3.Error) as error:
+            raise BackupError(f"{database} is not an Exam Desk backup: {error}") from error
         if damage != "ok":
-            raise BackupError(f"{source} is damaged: {damage}")
+            raise BackupError(f"{database} is damaged: {damage}")
         # Bring an older backup up to date before it touches the real place.
         try:
             db.migrate(copy, Path(temp) / "backups")
         except db.MigrationError as error:
             raise BackupError(str(error)) from error
-        db.copy_database(copy, target)
+
+        if source.is_dir():
+            files = source / "files" / "current"
+        waiting = files_to_restore(files, config) if files else []
+        for old, new in waiting:
+            copy_file(old, new)
+        db.copy_database(copy, config.db_path)
+    return len(waiting)
+
+
+def files_to_restore(files: Path, config: Config) -> list[tuple[Path, Path]]:
+    waiting, different = [], []
+    for name, folder in source_folders(config).items():
+        for path in sorted(list_files(files / name)):
+            old, new = files / name / path, folder / path
+            if not new.exists():
+                waiting.append((old, new))
+            elif not new.is_file() or not filecmp.cmp(old, new, shallow=False):
+                different.append(str(new))
+    if different:
+        raise BackupError(
+            "These files are here already and differ from the backup. Nothing was restored. "
+            "Move them away first: " + ", ".join(different))
+    return waiting

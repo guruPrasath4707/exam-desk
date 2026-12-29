@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import shutil
 import zipfile
 from datetime import timedelta
 
@@ -43,7 +44,7 @@ def test_units_count_notes_and_questions(owner, example, config):
             "INSERT INTO note_point (unit_id, kind, position, body, file, page)"
             " VALUES ('ex1-tea-u1', 'summary', ?, 'B', 'a.pdf', '1')", [(1,), (2,)])
     for path in ("/courses/ex1-tea", "/units/ex1-tea-u1"):
-        assert "2 notes 1 question " in words(owner.get(path))
+        assert "2 notes 1 question" in words(owner.get(path))
 
 
 def test_the_unit_page_shows_syllabus_and_topics(owner, example):
@@ -102,7 +103,7 @@ def test_a_failed_second_copy_warns_on_every_page(owner, tmp_path, example):
     second = tmp_path / "usb"
     second.mkdir()
     owner.post("/backup/second", data={"folder": str(second)})
-    second.rmdir()
+    shutil.rmtree(second)
     owner.post("/backup")
     for path in ("/", "/courses/ex1-tea", "/units/ex1-tea-u1", "/backup"):
         assert "second backup copy" in words(owner.get(path))
@@ -139,3 +140,31 @@ def test_every_page_has_the_basics_for_phones_and_keyboards(owner, example):
         assert html.count("<h1") == 1 and '<main id="main"' in html and 'href="#main"' in html
         for field in re.findall(r'<input[^>]* id="([^"]+)"', html):
             assert f'for="{field}"' in html
+
+
+def test_a_unit_can_be_switched_to_started_and_back(owner, example):
+    assert "Not started" in words(owner.get("/units/ex1-tea-u1"))
+    response = owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
+    assert response.status_code == 303 and response.headers["location"] == "/units/ex1-tea-u1"
+    assert "Not started" not in words(owner.get("/units/ex1-tea-u1"))
+    course = words(owner.get("/courses/ex1-tea"))
+    assert course.count("Not started") == 1 and course.count("Started") == 1
+    owner.post("/units/ex1-tea-u1/started", data={"started": "no"})
+    assert "Not started" in words(owner.get("/units/ex1-tea-u1"))
+
+
+@pytest.mark.parametrize("path, data, status", [
+    ("/units/none/started", {"started": "yes"}, 404),
+    ("/units/ex1-tea-u1/started", {"started": "maybe"}, 422),
+    ("/units/ex1-tea-u1/started", {}, 422),
+])
+def test_a_wrong_started_request_changes_nothing(owner, example, path, data, status):
+    assert owner.post(path, data=data).status_code == status
+    assert "Not started" in words(owner.get("/units/ex1-tea-u1"))
+
+
+def test_the_backup_page_says_how_many_files_are_covered(owner, config):
+    config.sources_dir.mkdir()
+    (config.sources_dir / "a.pdf").write_text("x")
+    owner.post("/backup")
+    assert "1 file" in words(owner.get("/backup"))

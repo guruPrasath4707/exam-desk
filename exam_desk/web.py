@@ -1,6 +1,5 @@
 """Builds the web app from its parts."""
 
-import threading
 import time
 from datetime import date
 
@@ -29,7 +28,6 @@ def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAP
     app.state.config = config
     app.state.today = today
     app.state.limiter = auth.LoginLimiter(clock)
-    app.state.backup_lock = threading.Lock()
     app.state.backed_up_on = None
     app.state.daily_backup_problem = None
 

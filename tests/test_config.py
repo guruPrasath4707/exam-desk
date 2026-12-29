@@ -27,3 +27,9 @@ def test_database_path_has_a_default(tmp_path):
 def test_secrets_are_not_shown_when_the_config_is_printed(tmp_path):
     env = {"EXAM_DESK_ACCESS_KEY": "hidden-one", "EXAM_DESK_SESSION_SECRET": "hidden-two"}
     assert "hidden" not in repr(load_config(env, tmp_path))
+
+
+def test_your_files_are_read_from_the_project_folder(tmp_path):
+    config = load_config(GOOD, tmp_path)
+    assert config.sources_dir == tmp_path / "sources-private"
+    assert config.semesters_dir == tmp_path / "data" / "semesters"
