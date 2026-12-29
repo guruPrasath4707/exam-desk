@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# personal data
+*.db
+*.sqlite
+*.sqlite3
+data/
+sources-private/
+vault/
+*.apkg
+
+# python
+__pycache__/
+.venv/
