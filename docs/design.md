@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced on 31 December 2026.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. Next: quick import (one folder, confirm what was read), after Phase 3.
 
 ## What it is for
 
@@ -62,9 +62,10 @@ regulation > semester > course > unit > topic
 | question | unit, topic, text, marks, exam (FT-I to FT-IV, semester), type, answer, source, file, page, year, status, wrong flag |
 | question_image | question, side (question or answer), position, file, description |
 | key_point | question, position, text |
+| topic_check | topic, day, result (weak, shaky, solid), minutes |
 | attempt | question, times, on paper or typed, text, result (full, partial, failed), why marks were lost |
 | mark_component | course, name, group (internal, paper), weight, maximum, score, date |
-| exam | course, kind, date, date confirmed or not |
+| exam, exam_unit | course and test window, its own day, the units it covers |
 | answer_checklist | mark value, text, source |
 | grade | letter, lowest mark, source |
 | setting | daily minutes, second backup folder |
@@ -75,7 +76,7 @@ regulation > semester > course > unit > topic
 
 **Reloading a semester file** adds and updates. If something disappears from the file, the app reports it and keeps the data.
 
-**What owns what:** the file owns courses, units, topics and test dates. The pages own marks, exams, dates and the started switch, so loading the file again never changes them.
+**What owns what:** the file owns courses, units, topics and test dates. It may also bring a marking scheme and what each test covers, but only for a course that has none yet. The pages own marks, exams, dates and the started switch, so loading the file again never changes them.
 
 **Course codes** come from the official curriculum. They live only in the private semester file, and stay marked unconfirmed until checked in the portal.
 
@@ -84,7 +85,7 @@ regulation > semester > course > unit > topic
 | Page | Phase | What it does |
 |---|---|---|
 | Login | 0 | One key field |
-| Today | 0, redesigned after 2 | Countdown, one "do this now" unit with its reason, the two after it, test dates, a tile per course |
+| Today | Daily plan | Countdown, the plan with a reason for each topic, time check, targets, what to skip, test dates, a tile per course |
 | Courses | Redesign after 2 | Every unit of every course in one grid, progress by credits, past semesters |
 | Course | 0, redesigned after 2 | Units as steps, what each unit holds, the paper mark needed, marks |
 | Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
@@ -100,8 +101,8 @@ regulation > semester > course > unit > topic
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
 | Mistakes | 4 | Failed and partial attempts with reasons |
-| Today, with the queue | 5 | The queue replaces the simple "do this now" rule |
-| Exams | 5 | Dates, units covered, daily minutes |
+| Topic | Daily plan | How to practise it, its files, the rating, what you rated before |
+| Test | Daily plan | One test window: the day and units of every course on one page |
 
 A menu entry appears only when its phase is finished.
 
@@ -123,28 +124,12 @@ Three looks were weighed. The line map worked, but felt bare in use. "Highlighte
 ### Today page rules
 
 - **Countdown:** days to the first day of the next test. On test days it says the test is on. If the last day is not known, it never claims the exams are over.
-- **Do this now:** each course offers its first unit not started. The course with the most credits not started comes first, then the next two. If two are equal, the earlier course. The card gives the reason. The queue replaces this rule in Phase 5.
+- **The plan:** see "Daily plan rules". The first topic is the large field.
 
 ### Courses page rules
 
 - **Grid:** a row per course, a column per unit number. Later the scores go into the same boxes.
 - **Progress:** each course counts its credits by the share of its units started. Credits without a unit list are left out, and the page says how many. It measures what is started, not what is known.
-
-Today, on a phone:
-
-```
-Today                      60 min planned
------------------------------------------
-1  DAA, Unit 2      15 marks    27 min
-   Not attempted. FT-I in 9 days
-   [ Attempt ]
-2  PQT, Unit 1       8 marks    15 min
-   Failed last time. FT-I in 7 days
-   [ Attempt ]
------------------------------------------
-Does not fit today: 6 questions, 71 min
-   [ Show them ]
-```
 
 Marks for one course:
 
@@ -183,27 +168,42 @@ Paper mark for A+: 62 out of 75
 - Once the paper is graded, show the total and its grade.
 - Every marks page says that rounding and normalisation are unpublished.
 
-## Queue rules
+## Daily plan rules
 
-Order = marks x weakness x need / days, as in the build prompt.
+Built on 31 December 2026, before the question phases, because it needs only topics. Goal: the best grade in every graded course with as little study time as possible.
 
-**Need** = paper mark for the target grade / 75, kept between 0.5 and 1. So when O is lost, the queue works towards the best grade still possible. With no paper or an unknown scheme it is 59/75. If no passing grade is possible it is 0.5.
+**One topic is one sitting.** You practise it, then tap weak, shaky or solid. That tap is the only daily work the app asks for. When attempts on questions land, they feed the same rating.
 
-**Units not started are left out,** unless a coming exam covers them. You switch a unit to started on its page.
+**Order** = marks x weakness x need / turn / days.
 
-- A course's final exam (semester exam, or report and viva) covers every unit, so counting it here would switch this rule off all semester. It counts only once the course has no unit test left to come. Unit tests always count for the units they cover.
-- The page says how many questions were left out and from which units. They are never hidden silently.
-
-Other open cases:
-
-| Case | Choice |
+| Part | Meaning |
 |---|---|
-| "Half the days left" is not whole | Round down, minimum 1 |
-| No exam date at all for a course | Never guess one. List its questions last under "No exam date set", with a link to add it |
-| A course with no semester exam | Its report or viva date is its last exam. After that it leaves the queue |
-| How long a question takes | Marks x 1.8 minutes, from 50 marks in 90 minutes (unconfirmed, editable) |
+| marks | Weight of the course's next test, shared by the topics it covers. Without a marking scheme it is taken as 10 and marked as a guess |
+| weakness | Never practised 1, weak 3/4, shaky 3/5, solid 3/10 |
+| need | 1, plus how far the last graded part was below its target, as a share |
+| turn | 1, plus one for each earlier sitting, up to 3. Each repeat brings less, so topics never touched get their turn |
+| days | Until the test, at least 1 |
 
-A submitted attempt that is not marked yet stays at the top until you mark it.
+Each task taken makes its course a quarter less urgent for that day, which mixes courses. The plan never goes over your minutes (45 at first, 20 to 180 possible). A shorter task may fill the rest.
+
+**When a topic comes back:** weak after 1 day, shaky after 2, solid after 3, 7, 14 and 30 days in a row. Never later than half the days left to the test, rounded down, at least 1.
+
+**Which test counts:** the next one of that course that is not graded and not over. The final covers every unit, so it counts only once no unit test is left. If the units of a test are not set, the started units count, or the first one. The page says so.
+
+**Skip for now** always says why: no time today, not due yet, not in the next test, or not planned (0 credits, no topics, no test).
+
+**Is there enough time?** A new or weak topic is taken as 45 minutes until ready (learn 20, repeat 15, revise 10), shaky as 25, solid as 10 if it comes back before the test. The page compares this with your minutes for each coming test and warns about the tightest. These are estimates, not measurements.
+
+A simulation decided two of these numbers. With 30 minutes until ready, the page said "enough time" although a third of the topics were never touched. Without "turn", four topics with many marks crowded out two whole courses.
+
+### Targets and what happens after a test
+
+- The marks you can still lose are spread evenly over everything not graded yet. So every part has a target: (91 - earned) / open marks, for the best grade still possible.
+- After a test the page shows the score beside the target it had, for 14 days, and the new target for the next one.
+- Below the target: the course gets more need, and solid topics from that test count as shaky until you practise them again.
+- When O is out of reach the page says so at once, and the targets switch to the best grade left.
+- When a test is over and has no score, the page asks for it.
+- The first part with "test" in its name belongs to the first test window, and so on. The paper belongs to the final. A window is the final if the file says `final: yes`. If no window says anything, it is the last one, if its name contains exam, final or semester.
 
 ## Maths
 
@@ -312,7 +312,7 @@ exam_desk/
   render.py         turns templates into pages
   web.py            builds the app
   marks.py          sums only: no web, no database
-  revision.py       queue sums only: no web, no database
+  plan.py           the daily plan, sums only: no web, no database
   pages/            one file per area
   templates/
   static/           own CSS and icon, and two fonts with their licences
@@ -323,7 +323,7 @@ data/               ignored by git: database, backups, real semester files
 sources-private/    ignored by git: your files
 ```
 
-Marks and queue sums are separate from the web code so you can read, test and explain them alone.
+Marks and plan sums are separate from the web code so you can read, test and explain them alone.
 
 **Libraries:** FastAPI, Uvicorn, Jinja2, python-multipart, itsdangerous (signed cookies), PyYAML, python-dotenv, markdown-it-py with mdit-py-plugins (Markdown), and latex2mathml (maths). Tests use pytest and httpx2. So far no page needs JavaScript, so HTMX is not in the repo yet.
 
@@ -336,7 +336,7 @@ Marks and queue sums are separate from the web code so you can read, test and ex
 | 2 | Files need a login; original names are kept; a wrong item is hidden; backups contain files |
 | 3 | Importing the same file twice adds nothing; unit, topic, type, file and page are kept; a missing image is refused; images need a login |
 | 4 | The page before submitting contains neither the answer nor its images, and their addresses are refused; mastery follows the latest attempt |
-| 5 | Exam today, no exam set, past exam, fully mastered question; a unit not started is left out, and comes in when a unit test covers it; need follows the target grade |
+| Daily plan | Exam today, no exam set, past exam, solid topic; what a test covers; the plan stays inside the minutes; every topic is touched before repeats pile up; targets move after a score; loading a semester file never overwrites a scheme |
 
 ## Changes to existing files in Phase 0
 

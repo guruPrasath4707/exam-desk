@@ -182,3 +182,48 @@ def test_removed_test_dates_are_reported(ready, tmp_path):
     data = example()
     del data["test_windows"][0]
     assert load(ready, data, tmp_path).not_in_file == ["ex1-test1"]
+
+
+# --- What the file fills in once, so that a new semester needs no typing in the app
+
+def filled():
+    data = example()
+    data["courses"][0]["scheme"] = {"kind": "theory", "tests": 2, "maximum": 50, "source": "Plan p. 3"}
+    data["courses"][0]["tests"] = [{"window": "ex1-test1", "units": [1]}]
+    return data
+
+
+def test_the_file_can_bring_the_scheme_and_what_a_test_covers(ready, tmp_path):
+    report = load(ready, filled(), tmp_path)
+    assert rows(ready, "SELECT name, weight FROM mark_component ORDER BY position") == [
+        ("Unit test 1", "25"), ("Unit test 2", "25"), ("CLA-2", "10"), ("Semester paper", "40")]
+    assert rows(ready, "SELECT scheme_source FROM course WHERE id = 'ex1-tea'") == [("Plan p. 3",)]
+    assert rows(ready, "SELECT window_id, unit_id FROM exam_unit") == [("ex1-test1", "ex1-tea-u1")]
+    assert "ex1-tea scheme" in report.added and "ex1-tea ex1-test1" in report.added
+
+
+def test_loading_again_never_changes_a_scheme_or_units_that_are_there(ready, tmp_path):
+    load(ready, filled(), tmp_path)
+    with db.open_db(ready.db_path) as con:
+        con.execute("UPDATE mark_component SET score = '40' WHERE position = 1")
+        con.execute("UPDATE exam_unit SET unit_id = 'ex1-tea-u2'")
+    report = load(ready, filled(), tmp_path)
+    assert (report.added, report.changed) == ([], [])
+    assert rows(ready, "SELECT count(*), max(score) FROM mark_component") == [(4, "40")]
+    assert rows(ready, "SELECT unit_id FROM exam_unit") == [("ex1-tea-u2",)]
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda c: c["scheme"].update(kind="magic"), "kind"),
+    (lambda c: c["scheme"].update(tests=9), "tests"),
+    (lambda c: c["scheme"].update(maximum=0), "maximum"),
+    (lambda c: c["tests"][0].update(window="nope"), "nope"),
+    (lambda c: c["tests"][0].update(units=[7]), "unit 7"),
+    (lambda c: c["tests"].append(dict(c["tests"][0])), "twice"),
+])
+def test_a_wrong_scheme_or_test_is_refused_whole(ready, tmp_path, change, message):
+    data = filled()
+    change(data["courses"][0])
+    with pytest.raises(SemesterError, match=message):
+        load(ready, data, tmp_path)
+    assert rows(ready, "SELECT count(*) FROM course") == [(0,)]

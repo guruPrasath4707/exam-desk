@@ -1,6 +1,7 @@
 """Marks: the overview, one course, its marking scheme, grade marks and the CGPA."""
 
 import sqlite3
+from datetime import date
 from fractions import Fraction
 from typing import Annotated
 
@@ -35,14 +36,20 @@ def get_grades(con: sqlite3.Connection) -> list[sqlite3.Row]:
     return con.execute("SELECT * FROM grade ORDER BY lowest DESC").fetchall()
 
 
-def summarise(con: sqlite3.Connection, course_id: str) -> marks.Summary | None:
+def get_components(con: sqlite3.Connection, course_id: str) -> tuple[list[marks.Component], dict]:
+    """The parts of a course for the sums, and the day each score was entered."""
+    parts = get_parts(con, course_id)
     components = [
         marks.Component(
             p["name"], p["part"], marks.read_weight(p["weight"]), marks.read_number(p["maximum"]),
             None if p["score"] is None else marks.read_number(p["score"]))
-        for p in get_parts(con, course_id)]
-    grades = [marks.Grade(g["letter"], g["lowest"]) for g in get_grades(con)]
-    return marks.summary(components, grades)
+        for p in parts]
+    return components, {p["name"]: date.fromisoformat(p["scored_on"]) for p in parts if p["scored_on"]}
+
+
+def summarise(con: sqlite3.Connection, course_id: str) -> marks.Summary | None:
+    components, _ = get_components(con, course_id)
+    return marks.summary(components, [marks.Grade(g["letter"], g["lowest"]) for g in get_grades(con)])
 
 
 # --- Overview and CGPA
@@ -139,7 +146,12 @@ def course_page(request: Request, course_id: str, status: int = 200, problems: d
         course = get_course(con, course_id)
         parts = get_parts(con, course_id)
         result = summarise(con, course_id)
-        top = get_grades(con)[0]
+        components, _ = get_components(con, course_id)
+        grades = [marks.Grade(g["letter"], g["lowest"]) for g in get_grades(con)]
+        top = grades[0]
+    reviews = {r.name: r for r in marks.review(components, grades)}
+    aim = marks.aim(components, grades)
+    targets = {c.name: marks.target(aim.share, c.maximum) for c in components if c.score is None} if aim else {}
     for part, text in zip(parts, typed or []):
         part["score"] = text  # show again what was typed
     held, attended = course["classes_held"], course["classes_attended"]
@@ -148,7 +160,7 @@ def course_page(request: Request, course_id: str, status: int = 200, problems: d
         attendance = ("" if held is None else held, "" if attended is None else attended)
     return page(
         request, "course_marks.html", status, course=course, parts=parts, result=result, top=top,
-        problems=problems or {}, schemes=marks.SCHEMES, percent=percent, enough=enough,
+        reviews=reviews, aim=aim, targets=targets, problems=problems or {}, schemes=marks.SCHEMES, percent=percent, enough=enough,
         needed=marks.ATTENDANCE_NEEDED, attendance=attendance)
 
 

@@ -8,9 +8,10 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 
-from .. import db, library
+from .. import db, library, plan
 from ..render import page
 from .courses import UNITS, get_course
+from .sheets import get_windows, read_sheet
 
 router = APIRouter()
 
@@ -104,13 +105,15 @@ def unit_page(request: Request, unit_id: str, status: int = 200, problem: str = 
     with db.open_db(config.db_path) as con:
         unit, course = get_unit(con, unit_id)
         topics = get_topics(con, unit_id)
+        sheet = read_sheet(con, course["id"], get_windows(con, course["semester_id"]))
+        states = {t.id: plan.state(t) for t in sheet.plan.topics}
         new, texts = look_in_folder(con, config.sources_dir, unit, course)
         materials = get_materials(con, config.sources_dir, unit_id)
         facts = missing_facts(con, unit, topics)
         items = con.execute("SELECT * FROM missing_item WHERE unit_id = ? AND done_on IS NULL"
                             " ORDER BY id", (unit_id,)).fetchall()
     return page(
-        request, "unit.html", status, unit=unit, course=course, topics=topics, new=new, texts=texts,
+        request, "unit.html", status, unit=unit, course=course, topics=topics, states=states, new=new, texts=texts,
         materials=[m for m in materials if m["wrong_reason"] is None],
         wrong=[m for m in materials if m["wrong_reason"] is not None],
         facts=facts, items=items, problem=problem)

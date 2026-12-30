@@ -1,6 +1,18 @@
 {% extends "base.html" %}
-{% from "parts.html" import code, credits, needed %}
+{% from "parts.html" import code, credits, needed, level %}
 {% block title %}Today{% endblock %}
+
+{% macro verb(task) %}{{ "Revise" if task.state == "solid" else "Practise" }}{% endmacro %}
+
+{% macro why(task) %}
+{% set days = (task.test.day - today).days %}
+{% if task.state == "new" %}Never practised.
+{% elif task.state == "solid" %}Solid. Check it again so it stays.
+{% elif task.topic.checks[-1].result == "solid" %}A test on it came in below the target.
+{% else %}You rated it {{ task.state }} on {{ task.topic.checks[-1].day | long_day }}.
+{% endif %}
+{{ task.test.name }} {% if days > 0 %}in {{ days }} day{{ "" if days == 1 else "s" }}{% else %}is on now{% endif %}, worth about {{ task.marks | round_to_1 }} mark{{ "" if task.marks == 1 else "s" }}{% if task.guessed %}. That is a guess: no marking scheme yet{% endif %}.
+{% endmacro %}
 
 {% macro days(semester) %}
 {% set countdown = semester.countdown %}
@@ -14,50 +26,101 @@
 </p>
 {% endmacro %}
 
-{% macro why(item) %}{% if item.course.credits %}A {{ item.course.credits }}-credit course with{% else %}It has{% endif %} {{ item.left }} unit{{ "" if item.left == 1 else "s" }} still not started.{% endmacro %}
+{% macro outlook(semester) %}
+{% set look = semester.outlook %}
+{% if look %}
+<div class="outlook{% if look.short %} warning{% endif %}">
+  {% if look.short %}
+  <p><strong>Not enough time for {{ look.name }}.</strong> Your topics need about {{ look.needed | hours }}, and {{ semester.minutes }} minutes a day give {{ look.have | hours }}. About {{ look.per_day }} minutes a day would do. If you stay at {{ semester.minutes }}, the {{ look.left_out }} least valuable topic{{ "" if look.left_out == 1 else "s" }} will not fit, and O gets harder.</p>
+  {% else %}
+  <p><strong>Enough time for {{ look.name }}.</strong> Your topics need about {{ look.needed | hours }}, and {{ semester.minutes }} minutes a day give {{ look.have | hours }}.</p>
+  {% endif %}
+  {% if look.partial %}<p>What it covers is not set for every course, so this counts only units you started.{% if semester.coming %} <a href="/tests/{{ semester.coming.id }}">Set what {{ semester.coming.name }} covers</a>{% endif %}</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro news(semester) %}
+{% for item in semester.news %}
+<li class="{{ colour(item.course) }}"><span class="swatch"></span><div class="grow">
+  <h3><a href="/courses/{{ item.course.id }}/marks">{{ item.course.name }}</a></h3>
+  {% for name in item.ask %}<p><strong>{{ name }} is over.</strong> <a href="/courses/{{ item.course.id }}/marks">Enter your mark</a></p>{% endfor %}
+  {% for review in item.fresh %}<p>{{ review.name }}: {{ review.score | show }} of {{ review.maximum | show }}. The target was {{ review.target }}, {% if review.gap %}so you are {{ (review.target - review.score) | show }} below. This course moves up in your plan{% else %}reached{% endif %}.</p>{% endfor %}
+  {% if not item.possible %}<p><strong>O is not possible.</strong>{% if item.aim %} Best still possible: {{ item.aim.letter }}.{% endif %}</p>{% endif %}
+  {% if item.part and item.target is not none %}<p><strong>Aim for {{ item.target }} of {{ item.part.maximum | show }} in {{ item.part.name }}.</strong>{% if item.possible %} You can still lose {{ item.room | show }} marks in all and get O.{% endif %}</p>{% endif %}
+</div></li>
+{% endfor %}
+{% endmacro %}
 
 {% block main %}
 {% for semester in semesters %}
 {% set head = "h1" if loop.first else "h2" %}
+{% set plan = semester.plan %}
 <div class="stage">
-  {% if semester.study %}
-  {% set item = semester.study[0] %}
-  <div class="now {{ colour(item.course) }}"><a class="sign" href="/units/{{ item.unit.id }}">
-    <span class="kicker">Do this now: {{ item.course.name }}, unit {{ item.unit.number }}</span>
-    <{{ head }}>{{ item.unit.title or "Unit " ~ item.unit.number }}</{{ head }}>
-    <span class="why">{{ why(item) }}</span>
-    {% if item.topics %}
-    <span class="topics">{% for topic in item.topics[:8] %}<span>{{ topic.title }}</span> {% endfor %}{% if item.topics | length > 8 %}<span class="more">and {{ item.topics | length - 8 }} more</span>{% endif %}</span>
-    {% endif %}
-    <span class="go">Open unit {{ item.unit.number }}</span>
+  {% if plan.now %}
+  {% set task = plan.now[0] %}
+  {% set unit = semester.units[task.topic.unit] %}
+  <div class="now {{ colour(semester.rows[task.course]) }}"><a class="sign" href="/topics/{{ task.topic.id }}">
+    <span class="kicker">{{ verb(task) }} now: {{ semester.rows[task.course].name }}, unit {{ unit.number }}</span>
+    <{{ head }}>{{ task.topic.title }}</{{ head }}>
+    <span class="why">{{ why(task) }}</span>
+    <span class="go">Start, about {{ task.minutes }} minutes</span>
   </a></div>
   {% else %}
   <div class="now idle">
-    {% if semester.progress.known %}
-    <{{ head }}>Every listed unit is started</{{ head }}><p class="why">Pick a course below to go on.</p>
-    {% else %}
-    <{{ head }}>Nothing to study next yet</{{ head }}><p class="why">Add a unit list to the semester file and load it again.</p>
-    {% endif %}
+    {% if semester.done %}<{{ head }}>Done for today</{{ head }}><p class="why">{{ "What is left does not fit in your time. It moves to tomorrow." if plan.waiting else "Nothing else is due." }} Go and build something.</p>
+    {% elif plan.waiting or plan.later %}<{{ head }}>Nothing due today</{{ head }}><p class="why">Your next topic comes back on {{ (plan.later[0].day if plan.later else today) | long_day }}.</p>
+    {% else %}<{{ head }}>No plan yet</{{ head }}><p class="why">A plan needs courses with topics and a coming test. See below what is missing.</p>{% endif %}
   </div>
   {% endif %}
   <div class="rest">
     {{ days(semester) }}
-    {% for item in semester.study[1:3] %}
-    <a class="then {{ colour(item.course) }}" href="/units/{{ item.unit.id }}">
-      <span class="kicker">Then: {{ item.course.name }}, unit {{ item.unit.number }}</span>
-      <span class="h2">{{ item.unit.title or "Unit " ~ item.unit.number }}</span>
-      <span>{{ why(item) }}</span>
+    {% for task in plan.now[1:3] %}
+    <a class="then {{ colour(semester.rows[task.course]) }}" href="/topics/{{ task.topic.id }}">
+      <span class="kicker">Then {{ verb(task) | lower }}: {{ semester.rows[task.course].name }}, unit {{ semester.units[task.topic.unit].number }}</span>
+      <span class="h2">{{ task.topic.title }}</span>
+      <span>{{ why(task) }} About {{ task.minutes }} minutes.</span>
     </a>
     {% endfor %}
   </div>
 </div>
 <div class="wrap page">
+  {% if plan.now[3:] %}
+  <h2>Also today</h2>
+  <ul class="rows">{% for task in plan.now[3:] %}<li class="{{ colour(semester.rows[task.course]) }}"><span class="swatch"></span><span class="grow"><a href="/topics/{{ task.topic.id }}">{{ verb(task) }} {{ task.topic.title }}</a> <span class="soft">{{ semester.rows[task.course].name }}, about {{ task.minutes }} minutes</span></span></li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if semester.courses %}
+  <div class="budget">
+    <p>{% if semester.done %}<strong>Done today: {{ semester.done }} topic{{ "" if semester.done == 1 else "s" }}, {{ semester.done_minutes }} minutes.</strong> {% endif %}{{ plan.now | sum(attribute="minutes") }} of {{ semester.minutes }} minutes planned{{ " from here" if semester.done }}.</p>
+    <form method="post" action="/plan/minutes" class="actions"><span>Time per day:</span>{% for length in lengths %} <button name="minutes" value="{{ length }}"{% if length == semester.minutes %} aria-pressed="true"{% else %} class="outline" aria-pressed="false"{% endif %}>{{ length }} min</button>{% endfor %}</form>
+  </div>
+  {{ outlook(semester) }}
+  {% endif %}
+
+  {% if semester.news %}
+  <h2>Is O still possible?</h2>
+  <ul class="rows news">{{ news(semester) }}</ul>
+  {% endif %}
+
+  {% if plan.waiting or plan.later or plan.skipped or semester.left_out %}
+  <h2>Skip for now</h2>
+  <div class="skips">
+    {% if plan.waiting %}<details><summary>No time today: {{ count(plan.waiting | length, "topic", "topics") }}</summary><ul class="rows">{% for task in plan.waiting %}<li class="{{ colour(semester.rows[task.course]) }}"><span class="swatch"></span><a class="grow" href="/topics/{{ task.topic.id }}">{{ task.topic.title }}</a> {{ level(task.state) }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if plan.later %}<details><summary>Not due yet: {{ count(plan.later | length, "topic", "topics") }}</summary><ul class="rows">{% for item in plan.later %}<li class="{{ colour(semester.rows[item.course]) }}"><span class="swatch"></span><a class="grow" href="/topics/{{ item.topic.id }}">{{ item.topic.title }}</a> <span class="soft">Back on {{ item.day | long_day }}</span></li>{% endfor %}</ul></details>{% endif %}
+    {% if plan.skipped %}<details><summary>Not in the next test: {{ plan.skipped | length }} course{{ "" if plan.skipped | length == 1 else "s" }}</summary><ul class="rows">{% for course, units in plan.skipped.items() %}<li class="{{ colour(semester.rows[course]) }}"><span class="swatch"></span><span class="grow">{{ semester.rows[course].name }} <span class="soft">{% for unit in units %}Unit {{ semester.units[unit].number }}{{ ", " if not loop.last }}{% endfor %}: not in {{ semester.tests[course].name }}{% if semester.tests[course].covers is none %}, as far as is set{% endif %}</span></span></li>{% endfor %}</ul></details>{% endif %}
+    {% if semester.left_out %}<details><summary>Not planned: {{ semester.left_out | length }} course{{ "" if semester.left_out | length == 1 else "s" }}</summary><ul class="rows">{% for course, reason in semester.left_out.items() %}<li class="{{ colour(semester.rows[course]) }}"><span class="swatch"></span><span class="grow"><a href="/courses/{{ course }}">{{ semester.rows[course].name }}</a> <span class="soft">{{ reason }}</span></span></li>{% endfor %}</ul></details>{% endif %}
+  </div>
+  {% endif %}
+
   {% if semester.dates %}
-  <h2 class="visually-hidden">Test dates</h2>
+  <h2>Tests</h2>
   <ul class="dates">{% for stop in semester.dates %}
     <li class="{{ "next" if stop.next else "past" if stop.past }}"><strong>{{ stop.window.name }}</strong> {% if stop.window.ends %}{{ stop.window.starts | short_day }} to {{ stop.window.ends | short_day }}{% else %}from {{ stop.window.starts | short_day }}{% endif %}{% if stop.next %} <span class="visually-hidden">Next</span>{% elif stop.past %} <span class="visually-hidden">Over</span>{% endif %}</li>
   {% endfor %}</ul>
+  {% if semester.coming %}<p><a href="/tests/{{ semester.coming.id }}">Set days and units for {{ semester.coming.name }}</a></p>{% endif %}
   {% endif %}
+
   {% if semester.courses %}
   <h2>Your courses</h2>
   <ul class="tiles">{% for course in semester.courses %}

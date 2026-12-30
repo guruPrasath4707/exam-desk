@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "parts.html" import level %}
+{% block title %}{{ topic.title }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/courses/{{ course.id }}">{{ course.name }}</a> / <a href="/units/{{ unit.id }}">Unit {{ unit.number }}</a></p>
+  <h1>{{ topic.title }}</h1>
+  <p>{{ level(state) }} About {{ minutes }} minutes.</p>
+</div></section>
+<div class="wrap two">
+  <section>
+    <h2>How to do it</h2>
+    <ol class="how">
+      {% if state == "solid" %}
+      <li>Do not open anything. Write down the main idea and solve one question from memory.</li>
+      <li>Then compare with your notes.</li>
+      {% else %}
+      <li>Read it once, in one of the files here.</li>
+      <li>Close it. Solve one question on it, on paper, without looking.</li>
+      <li>Compare, and find where you lost marks.</li>
+      {% endif %}
+    </ol>
+    <h2>Your files</h2>
+    {% if notes %}<p><a class="button" href="/units/{{ unit.id }}/notes">Read {{ count(notes, "note", "notes") }} on this topic</a></p>{% endif %}
+    {% if files %}
+    <ul class="rows">{% for m in files %}<li><span class="grow">{% if m.kind != "file" %}<a href="{{ m.url }}" rel="noreferrer">{{ m.title }}</a>{% elif m.found %}<a href="/files/{{ m.id }}">{{ m.title }}</a>{% else %}{{ m.title }} <strong>File not found</strong>{% endif %} <span class="soft">{{ "On this topic" if m.topic_id else "For the whole unit" }}. {{ m.status | capitalize }}.</span></span></li>{% endfor %}</ul>
+    {% else %}
+    <div class="empty"><p><strong>No files for this unit yet.</strong> Use your textbook or class notes for now.</p><p><a class="button" href="/units/{{ unit.id }}/add">Add a file or link</a></p></div>
+    {% endif %}
+  </section>
+  <aside>
+    <form method="post" action="/topics/{{ topic.id }}/check" class="panel rate">
+      <h2>How did it go?</h2>
+      <button name="result" value="weak"><strong>Weak</strong> I needed the answer</button>
+      <button name="result" value="shaky"><strong>Shaky</strong> Right, but slow or with a slip</button>
+      <button name="result" value="solid"><strong>Solid</strong> Right, without help</button>
+      <p><label for="minutes">Minutes it took</label><input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ minutes }}"></p>
+    </form>
+    {% if checks %}
+    <section>
+      <h2>So far</h2>
+      <ul class="rows">{% for check in checks | reverse %}<li><span class="grow">{{ check.checked_on | long_day }} <span class="soft">{{ check.minutes }} minutes</span></span> {{ level(check.result) }}{% if check.checked_on == today %}<form method="post" action="/checks/{{ check.id }}/delete"><button class="plain">Take back</button></form>{% endif %}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+</div>
+{% endblock %}

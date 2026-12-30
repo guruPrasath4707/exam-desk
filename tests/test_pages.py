@@ -205,41 +205,11 @@ def test_home_countdown_wording(owner, example, config, starts, ends, text):
     assert text in words(owner.get("/"))
 
 
-def test_home_has_one_study_next_action_with_its_reason(owner, example):
-    html = owner.get("/").text
-    assert html.count('class="sign"') == 1
-    sign = re.search(r'<a class="sign" href="([^"]+)".*?</a>', html, re.S)
-    assert sign[1] == "/units/ex1-tea-u1"
-    text = re.sub(r"<[^>]+>|\s+", " ", sign[0])
-    assert "Leaves" in text and "Theory of Tea" in text and "4-credit" in text
-
-
-def test_study_next_moves_on_and_ends(owner, example):
-    owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
-    assert 'class="sign" href="/units/ex1-tea-u2"' in owner.get("/").text
-    owner.post("/units/ex1-tea-u2/started", data={"started": "yes"})
-    page = owner.get("/")
-    assert 'class="sign"' not in page.text and "Every listed unit is started" in words(page)
-
-
 def test_home_lists_the_test_dates_and_marks_the_next_one(owner, example):
     html = owner.get("/").text
     strip = re.search(r'<ul class="dates">.*?</ul>', html, re.S)[0]
     assert [re.sub(r"<[^>]+>|\s+", " ", x).split() for x in re.findall(r"<li.*?</li>", strip, re.S)] == [
         ["Test", "1", "4", "Feb", "to", "8", "Feb", "Next"], ["Final", "exams", "from", "6", "May"]]
-
-
-def test_home_shows_what_comes_after_the_first_unit(owner, example, config):
-    assert "Then:" not in words(owner.get("/"))  # only one course has units
-    with db.open_db(config.db_path) as con:
-        con.execute("INSERT INTO unit (id, course_id, number, title) VALUES ('ex1-e-u1', 'ex1-elective', 1, 'Cups')")
-    page = owner.get("/")
-    assert "Then: Elective, unit 1 Cups" in words(page) and 'href="/units/ex1-e-u1"' in page.text
-
-
-def test_home_shows_the_topics_of_the_unit_to_study(owner, example):
-    page = words(owner.get("/"))
-    assert "Kinds of leaf" in page and "Drying" in page
 
 
 def test_courses_page_shows_every_unit_of_every_course(owner, example):

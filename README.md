@@ -2,7 +2,7 @@
 
 A personal exam preparation app: internal marks tracker, question bank and mock papers.
 
-Built so far: login, courses, units, backups, marks, material library. The plan is in [docs/design.md](docs/design.md).
+Built so far: login, courses, units, backups, marks, material library, daily plan. The plan is in [docs/design.md](docs/design.md).
 
 ## Access
 
@@ -46,6 +46,8 @@ You need Python 3.11 or newer.
 5. Open <http://localhost:8000>.
 
 The semester file can also hold the test dates (`test_windows`). They drive the countdown on the Today page.
+
+It can hold marking schemes and what each test covers too, so a new semester needs only its file. Set the old semester's `status` to `past`.
 
 After changing the semester file, run `load-semester` again. It adds and updates, and never deletes.
 

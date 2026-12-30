@@ -149,3 +149,48 @@ def test_cgpa_weighs_by_credits_and_rounds_to_two_places():
     (40, 30, "75", True), (1000, 749, "74.9", False), (3000, 2249, "74.9", False), (0, 0, None, None)])
 def test_attendance_never_rounds_up(held, attended, text, enough):
     assert marks.attendance(held, attended) == (text, enough)
+
+
+# --- Targets: what each test needs so that the top grade stays possible
+
+SOME_GRADES = [marks.Grade("O", 91), marks.Grade("A+", 81), marks.Grade("C", 50)]
+
+
+def four_tests(*scores):
+    rows = marks.starting_scheme("theory", 4, "50")
+    scores = list(scores) + [None] * (len(rows) - len(scores))
+    return [marks.Component(r["name"], r["part"], marks.read_weight(r["weight"]), F(r["maximum"]),
+                            None if s is None else F(s)) for r, s in zip(rows, scores)]
+
+
+def test_at_the_start_every_part_needs_91_percent():
+    assert marks.aim(four_tests(), SOME_GRADES) == ("O", F(91, 100))
+
+
+def test_a_good_test_leaves_more_room_and_a_bad_one_less():
+    assert marks.aim(four_tests(50), SOME_GRADES).share == F(785, 875)
+    assert marks.aim(four_tests(40), SOME_GRADES).share == F(81, 1) / F("87.5")
+
+
+def test_the_aim_falls_to_the_next_grade_when_o_is_gone():
+    assert marks.aim(four_tests(10), SOME_GRADES).letter == "A+"
+
+
+def test_no_aim_when_all_is_graded_or_the_weights_are_wrong():
+    assert marks.aim(four_tests(50, 50, 50, 50, 10, 75), SOME_GRADES) is None
+    assert marks.aim(four_tests()[:3], SOME_GRADES) is None
+    assert marks.aim([], SOME_GRADES) is None
+
+
+def test_a_review_compares_each_score_with_the_target_of_that_time():
+    first, second = marks.review(four_tests(44, 38), SOME_GRADES)
+    assert (first.name, first.score, first.target, first.letter) == ("Unit test 1", 44, 46, "O")
+    # After 44 of 50: 80 more of the 87.5 left, so 45.7 of 50.
+    assert (second.target, second.score) == (46, 38)
+    assert second.gap == F(80, 1) / F("87.5") - F(38, 50)
+    assert first.gap > 0 and marks.review(four_tests(50), SOME_GRADES)[0].gap == 0
+
+
+def test_a_review_leaves_out_what_is_not_graded():
+    assert marks.review(four_tests(), SOME_GRADES) == []
+    assert [r.name for r in marks.review(four_tests(None, 40), SOME_GRADES)] == ["Unit test 2"]

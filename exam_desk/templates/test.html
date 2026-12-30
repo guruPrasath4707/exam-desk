@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ window.name }}{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>{{ window.name }}</h1>
+<p>{{ window.starts_on | long_day }}{% if window.ends_on %} to {{ window.ends_on | long_day }}{% endif %}. {% if window.final %}The final covers every unit, so set only the days.{% else %}Tick the units that each course's test covers. The plan then drops the rest until this test is over.{% endif %} Leave a day empty until you know it.</p>
+<p class="actions">{% for other in others if other.id != window.id %}<a href="/tests/{{ other.id }}">{{ other.name }}</a>{% endfor %}</p>
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+<form method="post" action="/tests/{{ window.id }}">
+  {% for course in courses if units[course.id] %}
+  <fieldset class="cover {{ colour(course) }}">
+    <legend><span class="swatch"></span>{{ course.name }}</legend>
+    <p><label for="day-{{ course.id }}">Day<span class="visually-hidden"> of {{ course.name }}</span></label><input id="day-{{ course.id }}" name="day-{{ course.id }}" type="date" value="{{ days.get(course.id, "") }}"></p>
+    {% if not window.final %}
+    <div class="ticks">{% for unit in units[course.id] %}<label for="unit-{{ unit.id }}"><input class="tick" id="unit-{{ unit.id }}" type="checkbox" name="units" value="{{ unit.id }}"{% if unit.id in ticked %} checked{% endif %}> {{ unit.number }}. {{ unit.title or "Title not known yet" }}</label>{% endfor %}</div>
+    {% endif %}
+  </fieldset>
+  {% else %}
+  <div class="empty"><p><strong>No course has a unit list yet.</strong> Add the units to the semester file and load it again.</p></div>
+  {% endfor %}
+  <button>Save</button>
+</form>
+</div>
+{% endblock %}

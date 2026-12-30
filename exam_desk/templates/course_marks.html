@@ -56,13 +56,13 @@
 <div class="two even">
 <section>
 <h2>Scores</h2>
-<p class="soft">Leave a part empty until it is graded.</p>
+<p class="soft">Leave a part empty until it is graded. The targets spread the marks you can still lose evenly over what is left.</p>
 {% for part in parts if problems[part.id] %}<p class="warning" id="problem-{{ part.id }}" role="alert">{{ problems[part.id] }}</p>{% endfor %}
 <form method="post" action="/courses/{{ course.id }}/marks">
   <ul class="rows scores">
   {% for part in parts %}
     <li>
-      <label class="grow" for="score-{{ part.id }}">{{ part.name }} <span class="soft">out of {{ part.maximum }}, worth {{ part.weight }}{% if part.scored_on %}, entered {{ part.scored_on | long_day }}{% endif %}</span></label>
+      <label class="grow" for="score-{{ part.id }}">{{ part.name }} <span class="soft">out of {{ part.maximum }}, worth {{ part.weight }}{% if part.scored_on %}, entered {{ part.scored_on | long_day }}{% endif %}{% if targets[part.name] is defined %}. <strong>For {{ aim.letter }}, aim for {{ targets[part.name] }}</strong>{% endif %}{% if reviews[part.name] is defined %}. The target was {{ reviews[part.name].target }}{% if not reviews[part.name].gap %}, reached{% endif %}{% endif %}</span></label>
       <input id="score-{{ part.id }}" name="score" inputmode="decimal" autocomplete="off" value="{{ part.score if part.score is not none else "" }}"{% if problems[part.id] %} aria-invalid="true" aria-describedby="problem-{{ part.id }}"{% if part.id == (problems.keys() | first) %} autofocus{% endif %}{% endif %}>
       <input type="hidden" name="id" value="{{ part.id }}">
     </li>

@@ -18,7 +18,7 @@
     <th scope="row"><a href="/courses/{{ course.row.id }}">{{ course.row.name }}</a> <span class="soft">{{ credits(course.row) }}</span></th>
     {% for number in range(1, semester.width + 1) if course.units %}
     {% set unit = course.units | selectattr("number", "equalto", number) | first %}
-    <td>{% if unit %}<a class="cell{% if unit.started %} on{% endif %}" href="/units/{{ unit.id }}"><span class="title">{{ unit.title or "Title not known yet" }}</span> <span class="state">{{ "Started" if unit.started else "Not started" }}</span></a>{% endif %}</td>
+    <td>{% if unit %}<a class="cell{% if unit.started %} on{% endif %}" href="/units/{{ unit.id }}"><span class="title">{{ unit.title or "Title not known yet" }}</span> <span class="state">{{ "Started" if unit.started else "Not started" }}{% if unit.solid %}, {{ unit.solid }} of {{ unit.topics }} solid{% endif %}</span></a>{% endif %}</td>
     {% else %}
     <td colspan="{{ [semester.width, 1] | max }}" class="soft">No unit list yet</td>
     {% endfor %}

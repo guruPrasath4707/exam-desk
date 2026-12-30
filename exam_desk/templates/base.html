@@ -13,12 +13,13 @@
   <a class="skip" href="#main">Skip to content</a>
   {% set path = request.url.path %}
   {% set in_marks = path.startswith("/marks") or path.endswith(("/marks", "/scheme", "/attendance", "/scheme/start")) %}
+  {% set in_today = path == "/" or path.startswith(("/topics", "/tests")) %}
   {% set in_backup = path.startswith("/backup") %}
   <header class="site wrap">
     <span class="brand">Exam Desk</span>
     <nav aria-label="Main">
-      <a href="/"{% if path == "/" %} aria-current="page"{% endif %}>Today</a>
-      <a href="/courses"{% if path != "/" and not in_marks and not in_backup %} aria-current="page"{% endif %}>Courses</a>
+      <a href="/"{% if in_today %} aria-current="page"{% endif %}>Today</a>
+      <a href="/courses"{% if not in_today and not in_marks and not in_backup %} aria-current="page"{% endif %}>Courses</a>
       <a href="/marks"{% if in_marks %} aria-current="page"{% endif %}>Marks</a>
       <a href="/backup"{% if in_backup %} aria-current="page"{% endif %}>Backup</a>
     </nav>

@@ -55,32 +55,6 @@ def dates(today: date, windows: list[Window]) -> list[Stop]:
             for w in sorted(windows, key=lambda w: w.starts)]
 
 
-# --- What to study next
-
-class Next(NamedTuple):
-    course: str
-    unit: str
-    left: int  # units of this course not started
-
-
-def study_order(courses: list[Course]) -> list[Next]:
-    """The first unit not started of each course. Most credits not started comes first.
-
-    A simple stand-in until the exam-date queue exists. sorted() keeps the order
-    of the file when two courses are equal.
-    """
-    def credits_waiting(course: Course) -> Fraction:
-        waiting = sum(not u.started for u in course.units)
-        return Fraction(course.credits or 0) * waiting / len(course.units)
-
-    unfinished = [c for c in courses if any(not u.started for u in c.units)]
-    order = []
-    for course in sorted(unfinished, key=credits_waiting, reverse=True):
-        waiting = [u for u in course.units if not u.started]
-        order.append(Next(course.id, waiting[0].id, len(waiting)))
-    return order
-
-
 # --- Progress
 
 class Progress(NamedTuple):

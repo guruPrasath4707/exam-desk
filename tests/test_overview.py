@@ -56,29 +56,6 @@ def course(name, credits, started):
     return Course(name, credits, [Unit(f"{name}-u{n}", s == "1") for n, s in enumerate(started, 1)])
 
 
-def test_study_order_puts_the_most_credits_not_started_first():
-    courses = [course("a", 4, "11100"), course("b", 4, "11000"), course("c", 3, "00000")]
-    # Not started: a 1.6, b 2.4, c 3 credits.
-    assert overview.study_order(courses) == [("c", "c-u1", 5), ("b", "b-u3", 3), ("a", "a-u4", 2)]
-
-
-def test_study_order_takes_the_first_unit_not_started():
-    assert overview.study_order([course("a", 4, "10110")]) == [("a", "a-u2", 2)]
-
-
-def test_study_order_keeps_the_order_of_the_file_when_equal():
-    order = overview.study_order([course("a", 4, "00"), course("b", 4, "00000")])
-    assert [n.course for n in order] == ["a", "b"]
-
-
-def test_study_order_leaves_out_finished_courses_and_missing_unit_lists():
-    assert overview.study_order([course("a", 4, "11"), course("b", 3, "")]) == []
-
-
-def test_study_order_still_works_without_credits():
-    assert overview.study_order([course("a", None, "0")])[0].unit == "a-u1"
-
-
 def test_progress_is_weighted_and_leaves_out_what_is_unknown():
     progress = overview.progress([
         course("a", 4, "11100"), course("b", 4, "11000"), course("c", 4, "11100"),

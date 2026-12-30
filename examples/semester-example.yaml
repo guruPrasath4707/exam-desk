@@ -19,6 +19,7 @@ semester:
 
 # Tests and exams, for the countdown on the home page. Leave the list out if you
 # do not know the dates. Leave "ends" empty if only the first day is known.
+# Add "final: yes" to the final exams if their name does not say it.
 test_windows:
   - id: ex1-test1
     name: Test 1
@@ -41,6 +42,18 @@ courses:
     credits: 4
     syllabus_version: "2030"
     source: Made up for this example
+    # Both parts below are optional. They are used once, if the app has nothing yet.
+    # After that, change them in the app.
+    #
+    # scheme:
+    #   kind: theory         # theory, practical or project
+    #   tests: 4             # unit tests that count, 1 to 6
+    #   maximum: 50          # marks per unit test
+    #   source:              # where you checked it; empty means unconfirmed
+    # tests:
+    #   - window: ex1-test1  # an id from test_windows
+    #     units: [1]         # the units it covers
+    #     date: 2030-02-05   # its own day, if you know it
     units:
       - id: ex1-tea-u1
         number: 1

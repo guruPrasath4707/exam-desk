@@ -14,6 +14,8 @@
 <span>Earned {{ result.earned | show }}</span> <span>Still reachable {{ (100 - result.lost - result.earned) | show }}</span> <span>Lost {{ result.lost | show }}</span>
 {% endmacro %}
 
+{% macro level(state) %}<span class="level {{ state }}">{{ {"new": "Never practised"}.get(state, state | capitalize) }}</span>{% endmacro %}
+
 {% macro tank(result, top) %}
 {# The same sums standing up: earned fills from the bottom, lost pushes down from the top. #}
 {% set open = 100 - result.lost - result.earned %}

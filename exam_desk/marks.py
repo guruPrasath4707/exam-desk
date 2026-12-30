@@ -89,6 +89,57 @@ def grade_for(total: Fraction, grades: list[Grade]) -> str | None:
     return next((g.letter for g in grades if total >= g.lowest), None)
 
 
+# --- Targets: what each test needs so that the best grade stays possible
+
+class Aim(NamedTuple):
+    letter: str
+    share: Fraction  # of everything not graded yet, from 0 to 1
+
+
+class Review(NamedTuple):
+    name: str
+    score: Fraction
+    maximum: Fraction
+    target: int
+    letter: str
+    gap: Fraction  # how far below the target, as a share; 0 if reached
+
+
+def aim(components: list[Component], grades: list[Grade]) -> Aim | None:
+    """The best grade still possible, and the share of the open marks it needs.
+
+    The room to lose marks is spread evenly over everything still open.
+    """
+    result = summary(components, grades)
+    if result is None or result.problem or result.finished:
+        return None
+    still_open = 100 - result.lost - result.earned
+    for grade in grades:
+        share = (grade.lowest - result.earned) / still_open
+        if share <= 1:
+            return Aim(grade.letter, max(share, Fraction(0)))
+    return None
+
+
+def target(share: Fraction, maximum: Fraction) -> int:
+    return math.ceil(share * maximum)
+
+
+def review(components: list[Component], grades: list[Grade]) -> list[Review]:
+    """Every graded part beside the target it had, going by the parts before it."""
+    reviews = []
+    for number, part in enumerate(components):
+        if part.score is None:
+            continue
+        before = components[:number] + [c._replace(score=None) for c in components[number:]]
+        goal = aim(before, grades)
+        if goal:
+            reviews.append(Review(
+                part.name, part.score, part.maximum, target(goal.share, part.maximum), goal.letter,
+                max(goal.share - part.score / part.maximum, Fraction(0))))
+    return reviews
+
+
 # --- Reading and showing numbers
 
 def read_number(text: str) -> Fraction:

@@ -41,13 +41,24 @@ def percent(value) -> str:
     return f"{float(value):.6g}%"
 
 
+def hours(minutes: int) -> str:
+    """90 -> 1 h 30 min"""
+    whole, rest = divmod(minutes, 60)
+    return " ".join([f"{whole} h"] * bool(whole) + [f"{rest} min"] * bool(rest or not whole))
+
+
+def round_to_1(value) -> str:
+    return f"{float(value):.1f}".removesuffix(".0")
+
+
 def markdown(text: str) -> Markup:
     return Markup(notes.to_html(text))  # to_html returns only safe HTML
 
 
 templates.env.globals.update(count=count, colour=colour)
 templates.env.filters.update(
-    long_day=long_day, short_day=short_day, percent=percent, markdown=markdown)
+    long_day=long_day, short_day=short_day, percent=percent, markdown=markdown,
+    hours=hours, round_to_1=round_to_1)
 
 
 def make_daily_backup(app) -> None:

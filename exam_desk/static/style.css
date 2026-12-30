@@ -98,9 +98,6 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .kicker { font-weight: 700; }
 .now h1, .now h2 { margin: .5rem 0 .8rem; font-size: clamp(2.7rem, 6.6vw, 5.6rem); font-weight: 800; line-height: .94; letter-spacing: -.025em; }
 .why { max-width: 34rem; font-size: 1.2rem; line-height: 1.35; }
-.topics { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.4rem; }
-.topics span { padding: .3rem .8rem; border: 2px solid currentColor; border-radius: 99px; font-weight: 600; line-height: 1.25; }
-.topics .more { border-color: transparent; padding-inline: .3rem; }
 .go { margin-top: 1.5rem; padding: .85rem 1.5rem; color: #fff; background: var(--on-field); border-radius: 99px; font-size: 1.12rem; font-weight: 700; }
 .sign:hover .go { text-decoration: underline; }
 .rest { display: grid; }
@@ -121,6 +118,25 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .tiles .h3 { font-size: 1.35rem; }
 .need { margin-top: auto; padding-top: .9rem; font-weight: 600; }
 .need b, .aim b { font-size: 2.7rem; font-weight: 800; line-height: .95; letter-spacing: -.04em; }
+
+.budget { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 2rem; }
+.budget .actions { align-items: center; gap: .5rem; }
+.outlook > p + p { margin-top: .3rem; }
+.news li { align-items: flex-start; padding: .9rem 0; } .news p { margin-top: .2rem; }
+.skips details { margin-top: 0; } .skips summary { font-size: 1.08rem; }
+.level { display: inline-block; padding: .05rem .6rem; border: 2px solid currentColor; border-radius: 99px; font-size: .9rem; font-weight: 700; line-height: 1.4; }
+.level.weak { color: var(--ground); background: var(--ink); border-color: var(--ink); }
+.level.shaky { border-style: dashed; } .level.new { border-color: transparent; padding-inline: 0; }
+
+/* --- One topic, and what a test covers --- */
+.how { padding-left: 1.4rem; list-style: decimal; font-size: 1.12rem; } .how li + li { margin-top: .5rem; }
+.rate { display: grid; gap: .7rem; } .rate > * + * { margin-top: 0; }
+.rate button { width: 100%; padding-block: .8rem; border-radius: .9rem; text-align: left; font-weight: 400; }
+.rate button strong { display: block; font-size: 1.25rem; font-weight: 800; }
+.rate input { max-width: 8rem; display: block; }
+.cover { display: block; max-width: none; } .cover legend { display: flex; gap: .7rem; align-items: center; color: var(--ink); font-weight: 700; font-size: 1.15rem; }
+.ticks { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-top: .6rem; }
+.ticks label { display: flex; gap: .55rem; align-items: center; min-height: 2.75rem; font-weight: 500; }
 
 /* --- Courses: every unit of every course --- */
 .grid { border-collapse: separate; border-spacing: .35rem; margin-inline: -.35rem; width: calc(100% + .7rem); table-layout: fixed; }
@@ -230,13 +246,14 @@ thead th { font-weight: 400; color: var(--soft); }
 }
 @media (max-width: 55.99rem) { .rest { display: contents; } .days { order: -1; } }
 @media (max-width: 22rem) { nav { margin-inline: -.6rem 0; } nav a { padding-inline: .6rem; } }
+@media (max-width: 40rem) { .budget .actions span { width: 100%; } }
 @media (max-width: 26rem) { .tanks { grid-template-columns: 1fr 1fr; } .tank { height: 14rem; } }
 @media (min-width: 56rem) {
   .wrap { padding-inline: 2rem; }
   .page { padding-top: 2.4rem; }
   .stage { grid-template-columns: 1.75fr 1fr; min-height: 35rem; }
   .sign, .now.idle { padding: 2.4rem 2.6rem 2.6rem max(2rem, calc((100vw - 78rem) / 2 + 2rem)); }
-  .go { margin-top: auto; } .topics { margin-bottom: 1.6rem; }
+  .go { margin-top: auto; } .why { margin-bottom: 1.6rem; }
   .rest { grid-template-rows: auto; grid-auto-rows: 1fr; }
   .days { padding: 1.6rem 1.9rem; } .days b { font-size: 5.6rem; }
   .then { padding: 1.6rem 1.9rem; } .then .h2 { font-size: 2rem; }

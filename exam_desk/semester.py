@@ -2,6 +2,9 @@
 
 The whole file is checked before anything is written. Loading adds and
 updates. It never deletes: things that left the file are only reported.
+
+Marking schemes and what a test covers belong to the pages. The file may bring
+them once, for a course that has none yet.
 """
 
 import re
@@ -11,6 +14,8 @@ from datetime import date
 from pathlib import Path
 
 import yaml
+
+from . import marks
 
 STATUSES = ("past", "current", "archived")
 
@@ -78,6 +83,30 @@ def a_list(value):
     return value
 
 
+def scheme_kind(value):
+    if value not in marks.SCHEMES:
+        raise ValueError("must be one of: " + ", ".join(marks.SCHEMES))
+    return value
+
+
+def one_to_six(value):
+    if type(value) is not int or not 1 <= value <= 6:
+        raise ValueError("must be a whole number from 1 to 6")
+    return value
+
+
+def above_zero(value):
+    if not number(value):
+        raise ValueError("must be more than 0")
+    return value
+
+
+def a_group(value):
+    if not isinstance(value, dict):
+        raise ValueError("must be a list of 'name: value' lines")
+    return value
+
+
 # --- What each part of the file may contain: name -> (check, required)
 
 REGULATION = {"id": (an_id, True), "name": (text, True)}
@@ -87,13 +116,19 @@ SEMESTER = {
 }
 TEST_WINDOW = {
     "id": (an_id, True), "name": (text, True), "starts": (day, True), "ends": (day, False),
-    "source": (text, False), "confirmed": (yes_or_no, False),
+    "source": (text, False), "confirmed": (yes_or_no, False), "final": (yes_or_no, False),
 }
 COURSE = {
     "id": (an_id, True), "code": (text, False), "code_confirmed": (yes_or_no, False),
     "name": (text, True), "credits": (number, False), "syllabus_version": (text, False),
     "source": (text, False), "units": (a_list, False),
+    "scheme": (a_group, False), "tests": (a_list, False),
 }
+SCHEME = {
+    "kind": (scheme_kind, True), "tests": (one_to_six, True), "maximum": (above_zero, True),
+    "source": (text, False),
+}
+COURSE_TEST = {"window": (an_id, True), "date": (day, False), "units": (a_list, False)}
 UNIT = {
     "id": (an_id, True), "number": (whole_number, True), "title": (text, False),
     "syllabus": (text, False), "source": (text, False), "topics": (a_list, False),
@@ -131,15 +166,42 @@ class Checker:
             if result[name] is None and required:
                 self.problems.append(f"{where}: '{name}' is missing")
 
-        if result["id"] in self.ids:
+        if result.get("id") in self.ids:
             self.problems.append(f"{where}: the id '{result['id']}' is used twice")
-        elif result["id"]:
+        elif result.get("id"):
             self.ids.add(result["id"])
         return result
 
 
-def read_file(path: Path) -> list[tuple[str, dict]]:
-    """Check the file and return its rows as (table, row), parents before children."""
+@dataclass
+class Once:
+    """What the file brings for one course only if the app has nothing yet."""
+    course: str
+    scheme: dict | None
+    tests: list[tuple[str, str | None, list[str]]]  # window, day, unit ids
+
+
+def read_tests(check: Checker, course: str, tests: list, windows: set, units: dict) -> list:
+    """`units` maps the unit numbers of this course to their ids."""
+    result, seen = [], set()
+    for data in tests:
+        test = check.part(data, f"course {course}, test", COURSE_TEST)
+        window, where = test["window"], f"course {course}, test {test['window']}"
+        if window and window not in windows:
+            check.problems.append(f"{where}: there is no test window with this id")
+        if window in seen:
+            check.problems.append(f"{where}: it is listed twice")
+        seen.add(window)
+        for number in test["units"] or []:
+            if number not in units:
+                check.problems.append(f"{where}: this course has no unit {number}")
+        result.append((window, test["date"], [units[n] for n in test["units"] or [] if n in units]))
+    return result
+
+
+def read_file(path: Path) -> tuple[list[tuple[str, dict]], list[Once]]:
+    """Check the file. Returns its rows as (table, row), parents before children,
+    and what it brings only once."""
     try:
         data = yaml.safe_load(Path(path).read_text(encoding="utf8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
@@ -176,41 +238,73 @@ def read_file(path: Path) -> list[tuple[str, dict]]:
             "id": window["id"], "semester_id": semester["id"], "name": window["name"],
             "starts_on": window["starts"], "ends_on": window["ends"],
             "source": window["source"], "confirmed": window["confirmed"] or 0,
+            "final": window["final"],
         }))
+    window_ids = {row["id"] for table, row in rows if table == "test_window"}
 
     courses = data.get("courses")
     if not isinstance(courses, list):
         check.problems.append("courses: missing, or not a list")
         courses = []
+    once = []
     for course_position, course_data in enumerate(courses, 1):
         course = check.part(course_data, "course", COURSE)
         units = course.pop("units") or []
+        scheme, tests = course.pop("scheme"), course.pop("tests") or []
+        if scheme is not None:
+            scheme = check.part(scheme, f"course {course['id']}, scheme", SCHEME)
         course["code_confirmed"] = course["code_confirmed"] or 0
         rows.append(("course", {
             **course, "semester_id": semester["id"], "position": course_position}))
-        numbers = set()
+        numbers = {}
         for unit_data in units:
             unit = check.part(unit_data, "unit", UNIT)
             topics = unit.pop("topics") or []
             if unit["number"] in numbers:
                 check.problems.append(f"course {course['id']}: two units have number {unit['number']}")
-            numbers.add(unit["number"])
+            numbers[unit["number"]] = unit["id"]
             rows.append(("unit", {**unit, "course_id": course["id"]}))
             for topic_position, topic_data in enumerate(topics, 1):
                 topic = check.part(topic_data, "topic", TOPIC)
                 rows.append(("topic", {
                     **topic, "unit_id": unit["id"], "position": topic_position}))
+        once.append(Once(course["id"], scheme,
+                         read_tests(check, course["id"], tests, window_ids, numbers)))
 
     if check.problems:
         raise SemesterError("\n".join(check.problems))
-    return rows
+    return rows, once
 
 
 PARENT = {"test_window": "semester_id", "course": "semester_id", "unit": "course_id", "topic": "unit_id"}
 
 
+def add_once(con: sqlite3.Connection, once: Once, report: LoadReport) -> None:
+    course = once.course
+    parts = con.execute("SELECT count(*) FROM mark_component WHERE course_id = ?", (course,))
+    if once.scheme and not parts.fetchone()[0]:
+        scheme = once.scheme
+        for position, row in enumerate(
+                marks.starting_scheme(scheme["kind"], scheme["tests"], str(scheme["maximum"])), 1):
+            con.execute(
+                "INSERT INTO mark_component (course_id, position, name, part, weight, maximum)"
+                " VALUES (:course, :position, :name, :part, :weight, :maximum)",
+                {**row, "course": course, "position": position})
+        con.execute("UPDATE course SET scheme_source = ? WHERE id = ?", (scheme["source"], course))
+        report.added.append(f"{course} scheme")
+    for window, held_on, units in once.tests:
+        there = con.execute("SELECT 1 FROM exam WHERE course_id = ? AND window_id = ?", (course, window))
+        if there.fetchone():
+            continue
+        con.execute("INSERT INTO exam (course_id, window_id, held_on) VALUES (?, ?, ?)",
+                    (course, window, held_on))
+        con.executemany("INSERT INTO exam_unit (window_id, unit_id) VALUES (?, ?)",
+                        [(window, unit) for unit in units])
+        report.added.append(f"{course} {window}")
+
+
 def load_semester_file(con: sqlite3.Connection, path: Path) -> LoadReport:
-    rows = read_file(path)
+    rows, once = read_file(path)
     report = LoadReport()
 
     # Table and column names below come from this file, never from the YAML.
@@ -232,6 +326,9 @@ def load_semester_file(con: sqlite3.Connection, path: Path) -> LoadReport:
             changes = ", ".join(f"{name} = :{name}" for name in row)
             con.execute(f"UPDATE {table} SET {changes} WHERE id = :id", row)
             report.changed.append(row["id"])
+
+    for item in once:
+        add_once(con, item, report)
 
     in_file = {row["id"] for _, row in rows}
     semester_id = rows[1][1]["id"]

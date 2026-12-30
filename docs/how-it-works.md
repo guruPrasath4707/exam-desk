@@ -91,9 +91,9 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 
 ### How the Today page is made
 
-1. `show_today()` in `pages/courses.py` reads the courses, units, marks and test dates of the current semester.
-2. It gives them to `overview.py`, which has the sums: `countdown()`, `dates()`, `study_order()` and `progress()`. Like `marks.py`, it knows nothing about the web or the database.
-3. `today.html` draws the result. The first item of `study_order()` becomes the large field, the next two stand beside it.
+1. `show_today()` in `pages/today.py` reads the courses, units, marks and test dates of the current semester.
+2. It gives them to `overview.py`, which has the sums: `countdown()`, `dates()` and `progress()`. Like `marks.py`, it knows nothing about the web or the database.
+3. `today.html` draws the result. The first task of the plan becomes the large field, the next two stand beside it.
 
 `show_courses()` uses the same data for the grid in `courses.html`.
 
@@ -113,7 +113,32 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 
 1. A course has 4 credits and 2 of 5 units started. How many credits does it add to the progress?
 2. Why does the progress say 99% and not 100% when one unit of 200 is left?
-3. Two courses have the same credits not started. Which one is "do this now", and which property of `sorted()` decides it?
+3. Why is the text on a course colour dark in both themes?
+
+## The daily plan
+
+### What happens when you open Today
+
+1. `show_today()` in `pages/today.py` asks `sheets.py` for one sheet per course: its topics with their ratings, its tests, and what its marks say.
+2. `plan.make()` gives every topic of the next test a value, then takes the best one again and again until your minutes are used up.
+3. `plan.outlook()` adds up the work until each test and returns the tightest one.
+4. `marks.aim()` works out what share of the open marks you need. `marks.review()` compares each score with the target it had at that time.
+
+### The ideas worth knowing
+
+**Nothing is stored as "the plan".** It is worked out again at every visit from ratings, marks and dates. So a new mark or a missed day needs no repair.
+
+**Greedy.** Taking the best task again and again is the greedy method from your own course. It does not always fill the minutes perfectly, but you can follow by hand why a topic is there.
+
+**Tested by living with it.** All unit tests passed while the plan still ignored two courses. Following it for 25 simulated days showed that. A test now repeats a small version of it.
+
+**The file gives, the page owns.** A semester file may bring a marking scheme. Loading it again leaves the scheme alone, because you may have corrected it.
+
+### Test yourself
+
+1. You lost 4 marks in the first test. What share of the open marks do you need now for O, and what is that out of 50?
+2. Why is a solid topic revised after 4 days, not 14, when the test is in 9 days?
+3. Two topics have the same value and both take 20 minutes. Which one comes first, and why can that change after the first pick?
 
 ## Phase 2: the material library
 

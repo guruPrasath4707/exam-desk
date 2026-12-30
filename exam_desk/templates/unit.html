@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "parts.html" import level %}
 {% block title %}Unit {{ unit.number }}, {{ course.name }}{% endblock %}
 
 {% macro material_row(m) %}
@@ -63,7 +64,7 @@
     <h2>Topics</h2>
     {% if topics %}
     <ol class="route small{% if unit.started %} on{% endif %}">
-      {% for topic in topics %}<li><span class="dot" aria-hidden="true"></span>{{ topic.title }}</li>{% endfor %}
+      {% for topic in topics %}<li><span class="dot" aria-hidden="true"></span><a href="/topics/{{ topic.id }}">{{ topic.title }}</a>{% if states[topic.id] != "new" %} {{ level(states[topic.id]) }}{% endif %}</li>{% endfor %}
     </ol>
     {% else %}
     <div class="empty"><p><strong>No topics yet.</strong> Add them to the semester file and load it again.</p></div>

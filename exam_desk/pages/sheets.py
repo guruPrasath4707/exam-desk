@@ -1,0 +1,91 @@
+"""Reads one course from the database in the form that plan.py needs. No pages here."""
+
+import re
+import sqlite3
+from datetime import date
+from fractions import Fraction
+from typing import NamedTuple
+
+from .. import marks, plan
+from .marks import get_components, get_grades
+
+
+def get_windows(con: sqlite3.Connection, semester_id: str) -> list[dict]:
+    """The test windows in order, each with `final` filled in."""
+    windows = [dict(w) for w in con.execute(
+        "SELECT * FROM test_window WHERE semester_id = ? ORDER BY starts_on", (semester_id,))]
+    # A file that never says "final" still has one: the last window, if its name says so.
+    if windows and all(w["final"] is None for w in windows):
+        windows[-1]["final"] = bool(re.search(r"exam|final|semester", windows[-1]["name"], re.I))
+    return windows
+
+
+def get_checks(con: sqlite3.Connection, topic_id: str) -> list[sqlite3.Row]:
+    return con.execute("SELECT * FROM topic_check WHERE topic_id = ? ORDER BY checked_on, id",
+                       (topic_id,)).fetchall()
+
+
+class Sheet(NamedTuple):
+    """One course as the plan needs it, and what its marks say."""
+    plan: plan.Course
+    windows: list[tuple[dict, marks.Component | None]]  # each test with the part it gives marks for
+    reviews: list[marks.Review]
+    reviewed_on: dict[str, date]  # part name -> day the score was entered
+    aim: marks.Aim | None
+    result: marks.Summary | None
+    components: list[marks.Component]
+
+
+def is_test(part: marks.Component) -> bool:
+    return part.part == "internal" and re.search(r"\btest|^(ft|ct)\b", part.name, re.I) is not None
+
+
+def pair(windows: list[dict], components: list[marks.Component]) -> list[tuple[dict, marks.Component | None]]:
+    """The first unit test belongs to the first window, and so on. The paper belongs to the final."""
+    tests = iter([c for c in components if is_test(c)])
+    paper = next((c for c in components if c.part == "paper"), None)
+    return [(w, paper if w["final"] else next(tests, None)) for w in windows
+            if not (w["final"] and components and paper is None)]  # a course without a paper
+
+
+def read_sheet(con: sqlite3.Connection, course_id: str, windows: list[dict]) -> Sheet:
+    components, scored_on = get_components(con, course_id)
+    grades = [marks.Grade(g["letter"], g["lowest"]) for g in get_grades(con)]
+    reviews = marks.review(components, grades)
+    pairs = pair(windows, components)
+
+    days = {r["window_id"]: r["held_on"] for r in con.execute(
+        "SELECT * FROM exam WHERE course_id = ?", (course_id,))}
+    covers: dict[str, set[str]] = {}
+    for row in con.execute(
+            "SELECT exam_unit.* FROM exam_unit JOIN unit ON unit.id = unit_id WHERE course_id = ?",
+            (course_id,)):
+        covers.setdefault(row["window_id"], set()).add(row["unit_id"])
+
+    below = {r.name for r in reviews if r.gap}
+    tests, slipped = [], {}
+    for window, part in pairs:
+        own = days.get(window["id"])
+        last = own or window["ends_on"]
+        units = covers.get(window["id"])
+        tests.append(plan.Test(
+            window["name"], date.fromisoformat(own or window["starts_on"]),
+            date.fromisoformat(last) if last else None, part.weight if part else None,
+            frozenset(units) if units else None, bool(window["final"]),
+            part is not None and part.score is not None))
+        if part and part.name in below:
+            for unit in units or ():
+                slipped[unit] = max(slipped.get(unit, scored_on[part.name]), scored_on[part.name])
+
+    units = con.execute("SELECT * FROM unit WHERE course_id = ? ORDER BY number", (course_id,)).fetchall()
+    topics = [
+        plan.Topic(t["id"], t["title"], u["id"],
+                   [plan.Check(date.fromisoformat(c["checked_on"]), c["result"]) for c in get_checks(con, t["id"])],
+                   slipped.get(u["id"]))
+        for u in units
+        for t in con.execute("SELECT * FROM topic WHERE unit_id = ? ORDER BY position", (u["id"],))]
+    course = plan.Course(
+        course_id, [u["id"] for u in units], frozenset(u["id"] for u in units if u["started"]),
+        topics, tests, 1 + (reviews[-1].gap if reviews else Fraction(0)))
+    return Sheet(course, pairs, reviews, scored_on, marks.aim(components, grades),
+                 marks.summary(components, grades), components)
