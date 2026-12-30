@@ -1,0 +1,8 @@
+{# Used by the overview and the course page, so both say the same thing. #}
+{% macro unpublished() %}
+<p class="small">How the university rounds and normalises marks is unpublished, so a total that reaches a grade here may still get another one.</p>
+{% endmacro %}
+
+{% macro confirmed(course) -%}
+{% if course.scheme_source %}Scheme from: {{ course.scheme_source }}{% else %}Scheme unconfirmed{% endif %}
+{%- endmacro %}

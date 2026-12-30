@@ -59,3 +59,24 @@ code { font-size: .925em; }
 .skip { position: absolute; left: -999rem; }
 .skip:focus { left: 1rem; top: .5rem; padding: .5rem .9rem; background: var(--paper); z-index: 1; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Marks */
+.big { font-size: 1.3rem; font-weight: 650; line-height: 1.35; margin: .75rem 0 0; }
+.strong { color: var(--ink); font-weight: 650; }
+.split { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+table { border-collapse: collapse; }
+th, td { padding: .45rem 1.5rem .45rem 0; text-align: left; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+thead th { font-size: .85rem; font-weight: 400; color: var(--soft); }
+select { font: inherit; width: 100%; min-height: 2.75rem; padding: .5rem .7rem; color: inherit; background: var(--paper); border: 1px solid var(--soft); border-radius: .3rem; }
+input[aria-invalid] { border: 2px solid var(--warn-edge); }
+.margin input { padding: .3rem; text-align: right; }
+form > .ruled + button { margin-top: .5rem; }
+form > .ruled li:has(.margin input) { grid-template-columns: 5.25rem 1fr; }
+.stack > .ruled { width: 100%; }
+.row, fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .75rem; align-items: end; }
+.row p, fieldset p { margin: 0; }
+.row button { grid-column: 1 / -1; justify-self: start; }
+fieldset { margin: 0 0 1rem; padding: .75rem 0 1rem; border: 0; border-top: 1px solid var(--line); }
+fieldset .wide { grid-column: 1 / -1; }
+legend { padding: 0; font-size: .925rem; color: var(--soft); }
+.warning ul { margin: .25rem 0; padding-left: 1.25rem; }

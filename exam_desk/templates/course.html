@@ -9,6 +9,7 @@
   <div><dt>Syllabus</dt><dd>{{ course.syllabus_version or "Not known yet" }}</dd></div>
   <div><dt>Source</dt><dd>{{ course.source or "None given" }}</dd></div>
 </dl>
+<p><a href="/courses/{{ course.id }}/marks">Marks for this course</a></p>
 <h2>Units</h2>
 {% if units %}
 <ul class="ruled">

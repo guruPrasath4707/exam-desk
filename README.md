@@ -2,7 +2,7 @@
 
 A personal exam preparation app: internal marks tracker, question bank and mock papers.
 
-Built so far: login, courses, units, backups. The plan is in [docs/design.md](docs/design.md).
+Built so far: login, courses, units, backups, marks. The plan is in [docs/design.md](docs/design.md).
 
 ## Access
 

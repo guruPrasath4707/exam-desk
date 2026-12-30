@@ -11,6 +11,7 @@
   <header>
     <nav aria-label="Main">
       <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Courses</a>
+      <a href="/marks" {% if request.url.path.startswith("/marks") or request.url.path.endswith(("/marks", "/scheme", "/attendance")) %}aria-current="page"{% endif %}>Marks</a>
       <a href="/backup" {% if request.url.path.startswith("/backup") %}aria-current="page"{% endif %}>Backup</a>
     </nav>
     <form method="post" action="/logout"><button class="quiet">Log out</button></form>

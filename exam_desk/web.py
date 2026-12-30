@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import auth, db
 from .config import Config
-from .pages import backup, courses
+from .pages import backup, courses, marks
 from .render import HERE, make_daily_backup, page
 
 HOSTS = ["localhost", "127.0.0.1", "*.ts.net"]  # this laptop, and its Tailscale name
@@ -21,10 +21,14 @@ def not_found(request: Request, error: HTTPException):
     return page(request, "not_found.html", 404)
 
 
+def out_of_date(request: Request, error: HTTPException):
+    return page(request, "out_of_date.html", 409)
+
+
 def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAPI:
     db.migrate(config.db_path, config.backup_dir)
 
-    app = FastAPI(openapi_url=None, exception_handlers={404: not_found})
+    app = FastAPI(openapi_url=None, exception_handlers={404: not_found, 409: out_of_date})
     app.state.config = config
     app.state.today = today
     app.state.limiter = auth.LoginLimiter(clock)
@@ -39,6 +43,7 @@ def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAP
 
     app.include_router(auth.router)
     app.include_router(courses.router)
+    app.include_router(marks.router)
     app.include_router(backup.router)
     app.mount("/static", StaticFiles(directory=HERE / "static"))
 
