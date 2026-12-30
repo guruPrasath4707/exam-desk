@@ -8,7 +8,7 @@ Built so far: login, courses, units, backups, marks, material library. The plan 
 
 The code is visible here, but no licence to use it is granted.
 If you want to use it, ask the owner first by opening an issue.
-The fonts in `exam_desk/static/fonts/` are not ours. Archivo and STIX Two Math have their own licence, the SIL Open Font License, in the `OFL` files there.
+The fonts in `exam_desk/static/fonts/` are not ours. Gabarito and STIX Two Math have their own licence, the SIL Open Font License, in the `OFL` files there.
 
 Study material, marks and keys are not stored in this repository.
 
@@ -45,7 +45,7 @@ You need Python 3.11 or newer.
 
 5. Open <http://localhost:8000>.
 
-The semester file can also hold the test dates (`test_windows`). They drive the countdown on the home page.
+The semester file can also hold the test dates (`test_windows`). They drive the countdown on the Today page.
 
 After changing the semester file, run `load-semester` again. It adds and updates, and never deletes.
 

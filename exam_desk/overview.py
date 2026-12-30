@@ -1,4 +1,4 @@
-"""The sums behind the home page. No web and no database here."""
+"""The sums behind the Today and Courses pages. No web and no database here."""
 
 from datetime import date
 from fractions import Fraction
@@ -43,44 +43,16 @@ def countdown(today: date, windows: list[Window]) -> Countdown:
 
 
 class Stop(NamedTuple):
-    name: str
-    day: date
-    x: float  # place on the line, from 0 to 100
+    window: Window
     past: bool
     next: bool  # the one the countdown is about
-    crowded: bool  # its label would touch the following one on a phone
 
 
-class Timeline(NamedTuple):
-    stops: list[Stop]
-    today: float
-
-
-CROWDED = 15  # percent of the line
-
-
-def timeline(today: date, classes_start: date | None, windows: list[Window]) -> Timeline | None:
-    """The semester as a line. The distances are true to the dates."""
-    if not windows:
-        return None
-    days = [(w.name, w.starts) for w in windows]
-    if classes_start:
-        days.append(("Classes", classes_start))
-    days.sort(key=lambda d: d[1])
-    first, last = days[0][1], days[-1][1]
-    if first == last:
-        return None
-
-    def place(day: date) -> float:
-        return round(min(max((day - first).days / (last - first).days, 0), 1) * 100, 2)
-
+def dates(today: date, windows: list[Window]) -> list[Stop]:
+    """All test dates in order."""
     coming = countdown(today, windows).window
-    stops = []
-    for number, (name, day) in enumerate(days):
-        is_next = coming is not None and (name, day) == (coming.name, coming.starts)
-        gap = place(days[number + 1][1]) - place(day) if number + 1 < len(days) else 100
-        stops.append(Stop(name, day, place(day), day < today, is_next, gap < CROWDED and not is_next))
-    return Timeline(stops, place(today))
+    return [Stop(w, w.ends is not None and w.ends < today, w == coming)
+            for w in sorted(windows, key=lambda w: w.starts)]
 
 
 # --- What to study next
@@ -91,21 +63,22 @@ class Next(NamedTuple):
     left: int  # units of this course not started
 
 
-def study_next(courses: list[Course]) -> Next | None:
-    """The first unit not started, of the course with the most credits not started.
+def study_order(courses: list[Course]) -> list[Next]:
+    """The first unit not started of each course. Most credits not started comes first.
 
-    A simple stand-in until the exam-date queue exists. When two courses are
-    equal, the earlier one wins.
+    A simple stand-in until the exam-date queue exists. sorted() keeps the order
+    of the file when two courses are equal.
     """
-    best, best_credits = None, Fraction(-1)
-    for course in courses:
+    def credits_waiting(course: Course) -> Fraction:
+        waiting = sum(not u.started for u in course.units)
+        return Fraction(course.credits or 0) * waiting / len(course.units)
+
+    unfinished = [c for c in courses if any(not u.started for u in c.units)]
+    order = []
+    for course in sorted(unfinished, key=credits_waiting, reverse=True):
         waiting = [u for u in course.units if not u.started]
-        if not waiting:
-            continue
-        credits = Fraction(course.credits or 0) * len(waiting) / len(course.units)
-        if credits > best_credits:
-            best, best_credits = Next(course.id, waiting[0].id, len(waiting)), credits
-    return best
+        order.append(Next(course.id, waiting[0].id, len(waiting)))
+    return order
 
 
 # --- Progress

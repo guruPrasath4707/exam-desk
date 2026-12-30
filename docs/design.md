@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced on 31 December 2026.
 
 ## What it is for
 
@@ -84,8 +84,9 @@ regulation > semester > course > unit > topic
 | Page | Phase | What it does |
 |---|---|---|
 | Login | 0 | One key field |
-| Home | 0, redesigned after 1 | Countdown, one "study this next" action, progress by credits, a card per course; past semesters below |
-| Course | 0, redesigned after 1 | Units as a line of stations with counts of topics, notes and questions; marks beside it |
+| Today | 0, redesigned after 2 | Countdown, one "do this now" unit with its reason, the two after it, test dates, a tile per course |
+| Courses | Redesign after 2 | Every unit of every course in one grid, progress by credits, past semesters |
+| Course | 0, redesigned after 2 | Units as steps, what each unit holds, the paper mark needed, marks |
 | Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
 | Backup | 0 | Back up now, download JSON, last backup time, second folder |
 | Marks | 1 | All courses with the paper mark for the highest grade still possible; earlier semesters and CGPA |
@@ -99,27 +100,34 @@ regulation > semester > course > unit > topic
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
 | Mistakes | 4 | Failed and partial attempts with reasons |
-| Today | 5 | The queue; becomes the home page |
+| Today, with the queue | 5 | The queue replaces the simple "do this now" rule |
 | Exams | 5 | Dates, units covered, daily minutes |
 
 A menu entry appears only when its phase is finished.
 
 ## Look
 
-A line map. Every course is a line with its own colour, and its units are the stations.
+Chosen on 31 December 2026: "One thing now", with a grid of all units on the Courses page. It replaces the line map.
 
-- **Filled station:** started. **Hollow station:** not started. **Dashed line:** no unit list yet.
-- **Yellow** means only one thing: what comes next. On home it is the next test and the "study this next" sign, on a course the next unit.
-- **Marks** are bars out of 100: earned is solid, still reachable (not graded yet) is light, lost is hatched. One line across all bars shows where the top grade starts.
-- **Colours** belong to the course's place in the semester file. Eight are set for light and eight for dark, checked for colour-blind readers and for contrast. A course is always named beside its colour. A ninth course and later ones are grey.
-- **Type** is Archivo, stored in the repo. Headings are wide and heavy, text is normal width.
+Three looks were weighed. The line map worked, but felt bare in use. "Highlighted syllabus" showed every unit at once, but still left the owner to choose where to start. "One thing now" makes that choice, and the grid adds the overview it lacks.
+
+- **One field leads.** The Today page takes the colour of the course to study now. The next two courses wait beside it, below it on a phone.
+- **Colours** belong to the course's place in the semester file. Eight flat colours, the same in light and dark, always with dark text. Neighbours are checked for colour-blind readers. A course is always named on or beside its colour. A ninth course and later ones are grey.
+- **Started** is a filled block, **not started** a dashed one. The word or a tick says it too, so colour is never the only sign.
+- **Marks** stand up like a tank out of 100: earned fills from the bottom, lost pushes down from the top, and a dashed line shows where the top grade starts. On one course the same sums lie down as a bar.
+- **Dark violet** is for the countdown, the main button and what is next.
+- **Type** is Gabarito, stored in the repo.
 - Light and dark follow the device. There is no switch.
 - No JavaScript, no CDN, and the Content-Security-Policy stays as it was.
 
-### Home page rules
+### Today page rules
 
 - **Countdown:** days to the first day of the next test. On test days it says the test is on. If the last day is not known, it never claims the exams are over.
-- **Study this next:** the first unit not started, in the course with the most credits not started. If two are equal, the earlier course. The card gives the reason. The exam-date queue replaces this rule in Phase 5.
+- **Do this now:** each course offers its first unit not started. The course with the most credits not started comes first, then the next two. If two are equal, the earlier course. The card gives the reason. The queue replaces this rule in Phase 5.
+
+### Courses page rules
+
+- **Grid:** a row per course, a column per unit number. Later the scores go into the same boxes.
 - **Progress:** each course counts its credits by the share of its units started. Credits without a unit list are left out, and the page says how many. It measures what is started, not what is known.
 
 Today, on a phone:

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "parts.html" import code, credits, needed %}
+{% block title %}Today{% endblock %}
+
+{% macro days(semester) %}
+{% set countdown = semester.countdown %}
+<p class="days">
+  {% if countdown.state == "ahead" %}<b>{{ countdown.days }}</b> <span>day{{ "" if countdown.days == 1 else "s" }} to {{ countdown.window.name }}.<br>It starts on {{ countdown.window.starts | long_day }}.
+  {% elif countdown.state == "now" %}<span><strong>{{ countdown.window.name }} is on now.</strong><br>{% if countdown.window.ends %}Until {{ countdown.window.ends | long_day }}.{% else %}It started on {{ countdown.window.starts | long_day }}.{% endif %}
+  {% elif countdown.state == "over" %}<span><strong>No tests left.</strong><br>All dates of {{ semester.row.name }} have passed.
+  {% else %}<span><strong>No test dates yet.</strong><br>Add <code>test_windows</code> to the semester file and load it again.
+  {% endif %}
+  {% if countdown.state != "unknown" and not semester.dates_confirmed %}<br>Dates unconfirmed.{% endif %}</span>
+</p>
+{% endmacro %}
+
+{% macro why(item) %}{% if item.course.credits %}A {{ item.course.credits }}-credit course with{% else %}It has{% endif %} {{ item.left }} unit{{ "" if item.left == 1 else "s" }} still not started.{% endmacro %}
+
+{% block main %}
+{% for semester in semesters %}
+{% set head = "h1" if loop.first else "h2" %}
+<div class="stage">
+  {% if semester.study %}
+  {% set item = semester.study[0] %}
+  <div class="now {{ colour(item.course) }}"><a class="sign" href="/units/{{ item.unit.id }}">
+    <span class="kicker">Do this now: {{ item.course.name }}, unit {{ item.unit.number }}</span>
+    <{{ head }}>{{ item.unit.title or "Unit " ~ item.unit.number }}</{{ head }}>
+    <span class="why">{{ why(item) }}</span>
+    {% if item.topics %}
+    <span class="topics">{% for topic in item.topics[:8] %}<span>{{ topic.title }}</span> {% endfor %}{% if item.topics | length > 8 %}<span class="more">and {{ item.topics | length - 8 }} more</span>{% endif %}</span>
+    {% endif %}
+    <span class="go">Open unit {{ item.unit.number }}</span>
+  </a></div>
+  {% else %}
+  <div class="now idle">
+    {% if semester.progress.known %}
+    <{{ head }}>Every listed unit is started</{{ head }}><p class="why">Pick a course below to go on.</p>
+    {% else %}
+    <{{ head }}>Nothing to study next yet</{{ head }}><p class="why">Add a unit list to the semester file and load it again.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="rest">
+    {{ days(semester) }}
+    {% for item in semester.study[1:3] %}
+    <a class="then {{ colour(item.course) }}" href="/units/{{ item.unit.id }}">
+      <span class="kicker">Then: {{ item.course.name }}, unit {{ item.unit.number }}</span>
+      <span class="h2">{{ item.unit.title or "Unit " ~ item.unit.number }}</span>
+      <span>{{ why(item) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+<div class="wrap page">
+  {% if semester.dates %}
+  <h2 class="visually-hidden">Test dates</h2>
+  <ul class="dates">{% for stop in semester.dates %}
+    <li class="{{ "next" if stop.next else "past" if stop.past }}"><strong>{{ stop.window.name }}</strong> {% if stop.window.ends %}{{ stop.window.starts | short_day }} to {{ stop.window.ends | short_day }}{% else %}from {{ stop.window.starts | short_day }}{% endif %}{% if stop.next %} <span class="visually-hidden">Next</span>{% elif stop.past %} <span class="visually-hidden">Over</span>{% endif %}</li>
+  {% endfor %}</ul>
+  {% endif %}
+  {% if semester.courses %}
+  <h2>Your courses</h2>
+  <ul class="tiles">{% for course in semester.courses %}
+    {% set row = course.row %}{% set result = course.result %}
+    <li class="{{ colour(row) }}"><a href="/courses/{{ row.id }}">
+      <span class="h3">{{ row.name }}</span>
+      <span>{{ credits(row) }}. {{ code(row) }}</span>
+      {% if not result %}<span class="need">No marking scheme yet</span>
+      {% elif result.problem %}<span class="need">{{ result.problem }}</span>
+      {% else %}<span class="need">{{ needed(result, semester.top) }}</span>
+      <span>Earned {{ result.earned | show }}. Lost {{ result.lost | show }}</span>{% endif %}
+      <span>{% if course.units %}{{ course.started }} of {{ course.units | length }} units started{% else %}No unit list yet{% endif %}</span>
+    </a></li>
+  {% endfor %}</ul>
+  {% else %}
+  <div class="empty"><p>{{ semester.row.name }} has no courses yet. Add them to its file and load it again.</p></div>
+  {% endif %}
+</div>
+{% else %}
+<div class="wrap page">
+  <h1>Load your semester</h1>
+  <p>No current semester is loaded. Put its file in <code>data/semesters/</code>, then run:</p>
+  <pre><code>python -m exam_desk load-semester data/semesters/your-file.yaml</code></pre>
+  <p>Copy <code>examples/semester-example.yaml</code> to start one.</p>
+</div>
+{% endfor %}
+{% endblock %}

@@ -87,21 +87,25 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 2. Why does attendance of 2249 out of 3000 show 74.9% and not 75%?
 3. What must change if a new regulation adds a grade between A and B+? (No function has to.)
 
-## The redesign
+## The look: one thing now
 
-### How the home page is made
+### How the Today page is made
 
-1. `home()` in `pages/courses.py` reads the courses, units, marks and test dates.
-2. It gives them to `overview.py`, which has the sums: `countdown()`, `timeline()`, `study_next()` and `progress()`. Like `marks.py`, it knows nothing about the web or the database.
-3. `home.html` draws the result. The drawings are SVG written straight into the page.
+1. `show_today()` in `pages/courses.py` reads the courses, units, marks and test dates of the current semester.
+2. It gives them to `overview.py`, which has the sums: `countdown()`, `dates()`, `study_order()` and `progress()`. Like `marks.py`, it knows nothing about the web or the database.
+3. `today.html` draws the result. The first item of `study_order()` becomes the large field, the next two stand beside it.
+
+`show_courses()` uses the same data for the grid in `courses.html`.
 
 ### The ideas worth knowing
 
-**Drawing with percentages.** A bar out of 100 needs no drawing library. "Earned 22.5" is a rectangle with `width="22.5%"`, and the browser does the rest at any screen size.
+**One colour variable.** `colour()` in `render.py` gives a course a class like `c2`. In `style.css` that class sets `--field`, and everything inside uses `var(--field)`. Changing a colour is one line at the top.
 
-**One colour variable.** `colour()` in `render.py` gives a course a class like `c2`. In `style.css` that class sets `--line`, and everything inside uses `var(--line)`. Dark mode only changes the values at the top.
+**Units by number, not by counting.** The grid asks for unit 3 of a course, not for the third one in the list. If a unit is missing, its box stays empty and the others do not slide to the left.
 
-**Shared pieces.** `parts.html` holds macros, which are functions for templates. The bar is drawn in one place, so three pages cannot disagree.
+**Drawing with percentages.** A tank out of 100 needs no drawing library. "Earned 22.5" is a box with `height:22.5%`, and the browser does the rest at any screen size.
+
+**Shared pieces.** `parts.html` holds macros, which are functions for templates. The bar, the tank and the paper mark are each written once, so pages cannot disagree.
 
 **Fonts and the login page.** All files need a login, also fonts. So the login page uses the device's own font and carries its styles inside.
 
@@ -109,7 +113,7 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 
 1. A course has 4 credits and 2 of 5 units started. How many credits does it add to the progress?
 2. Why does the progress say 99% and not 100% when one unit of 200 is left?
-3. You add a new course at the top of the semester file. What happens to the colours?
+3. Two courses have the same credits not started. Which one is "do this now", and which property of `sorted()` decides it?
 
 ## Phase 2: the material library
 

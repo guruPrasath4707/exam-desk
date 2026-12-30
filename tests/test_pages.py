@@ -57,7 +57,7 @@ def test_the_unit_page_shows_syllabus_and_topics(owner, example):
 def test_past_semesters_are_listed_apart(owner, example, config):
     with db.open_db(config.db_path) as con:
         con.execute("UPDATE semester SET status = 'past'")
-    page = words(owner.get("/"))
+    page = words(owner.get("/courses"))
     assert "Earlier semesters" in page and "Theory of Tea" in page
 
 
@@ -134,7 +134,7 @@ def test_a_failed_daily_backup_warns_and_the_app_still_opens(make_client, config
 
 
 def test_every_page_has_the_basics_for_phones_and_keyboards(owner, example):
-    for path in ("/", "/courses/ex1-tea", "/units/ex1-tea-u1", "/backup"):
+    for path in ("/", "/courses", "/courses/ex1-tea", "/units/ex1-tea-u1", "/marks", "/backup"):
         html = owner.get(path).text
         assert '<html lang="en">' in html and 'name="viewport"' in html
         assert html.count("<h1") == 1 and '<main id="main"' in html and 'href="#main"' in html
@@ -222,10 +222,62 @@ def test_study_next_moves_on_and_ends(owner, example):
     assert 'class="sign"' not in page.text and "Every listed unit is started" in words(page)
 
 
-def test_home_shows_progress_and_what_is_not_counted(owner, example):
-    owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
+def test_home_lists_the_test_dates_and_marks_the_next_one(owner, example):
+    html = owner.get("/").text
+    strip = re.search(r'<ul class="dates">.*?</ul>', html, re.S)[0]
+    assert [re.sub(r"<[^>]+>|\s+", " ", x).split() for x in re.findall(r"<li.*?</li>", strip, re.S)] == [
+        ["Test", "1", "4", "Feb", "to", "8", "Feb", "Next"], ["Final", "exams", "from", "6", "May"]]
+
+
+def test_home_shows_what_comes_after_the_first_unit(owner, example, config):
+    assert "Then:" not in words(owner.get("/"))  # only one course has units
+    with db.open_db(config.db_path) as con:
+        con.execute("INSERT INTO unit (id, course_id, number, title) VALUES ('ex1-e-u1', 'ex1-elective', 1, 'Cups')")
+    page = owner.get("/")
+    assert "Then: Elective, unit 1 Cups" in words(page) and 'href="/units/ex1-e-u1"' in page.text
+
+
+def test_home_shows_the_topics_of_the_unit_to_study(owner, example):
     page = words(owner.get("/"))
-    assert "50% of the semester started" in page and "1 of 2 units started" in page
+    assert "Kinds of leaf" in page and "Drying" in page
+
+
+def test_courses_page_shows_every_unit_of_every_course(owner, example):
+    page = owner.get("/courses")
+    grid = re.search(r"<table class=\"grid\".*?</table>", page.text, re.S)[0]
+    assert grid.count('href="/units/') == 2 and grid.count("Not started") == 2
+    assert "Theory of Tea" in grid and "Leaves" in grid and "No unit list yet" in grid
+    owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
+    grid = re.search(r"<table class=\"grid\".*?</table>", owner.get("/courses").text, re.S)[0]
+    assert grid.count("Not started") == 1 and grid.count("Started") == 1
+
+
+def test_courses_page_shows_a_unit_number_that_a_course_does_not_have_as_empty(owner, example, config):
+    """Units are placed by their number, not by counting."""
+    with db.open_db(config.db_path) as con:
+        con.execute("UPDATE unit SET number = 3 WHERE id = 'ex1-tea-u2'")
+    grid = re.search(r"<tbody>.*?</tbody>", owner.get("/courses").text, re.S)[0]
+    row = re.search(r"<tr.*?</tr>", grid, re.S)[0]
+    cells = re.findall(r"<td.*?</td>", row, re.S)
+    assert len(cells) == 3 and "/units/" not in cells[1] and "ex1-tea-u2" in cells[2]
+
+
+def test_courses_page_without_a_semester(owner):
+    assert "No current semester is loaded" in words(owner.get("/courses"))
+
+
+def test_the_menu_says_where_you_are(owner, example):
+    for path, name in (("/", "Today"), ("/courses", "Courses"), ("/courses/ex1-tea", "Courses"),
+                       ("/units/ex1-tea-u1", "Courses"), ("/marks", "Marks"),
+                       ("/courses/ex1-tea/marks", "Marks"), ("/backup", "Backup")):
+        assert re.findall(r'aria-current="page">([^<]+)<', owner.get(path).text) == [name], path
+
+
+def test_courses_page_shows_progress_and_what_is_not_counted(owner, example):
+    owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
+    assert "1 of 2 units started" in words(owner.get("/"))
+    page = words(owner.get("/courses"))
+    assert "50% of the semester started" in page
     assert "3 credits have no unit list yet" in page
 
 
@@ -249,11 +301,11 @@ def test_course_page_offers_to_start_only_the_next_unit(owner, example):
 
 
 def test_marks_page_draws_a_bar_and_the_o_line(owner, example):
-    assert "<svg class=\"bar\"" not in owner.get("/marks").text
+    assert 'class="tank"' not in owner.get("/marks").text
     owner.post("/courses/ex1-tea/scheme/start", data={"kind": "theory", "tests": "2", "maximum": "50"})
     html = owner.get("/marks").text
     assert "Earned 0, still reachable 100, lost 0" in html
-    assert "left:91%" in html and "O 91" in html
+    assert "bottom:91%" in html and "O 91" in html
 
 
 def test_fonts_and_styles_are_ours_and_kept_by_the_browser(owner, visitor):

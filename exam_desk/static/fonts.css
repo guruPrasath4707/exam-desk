@@ -1,10 +1,9 @@
 /* Both are under the SIL Open Font License, see the OFL files in fonts/. Kept apart from style.css
    because the login page may not load files before you are logged in. */
 @font-face {
-  font-family: Archivo;
-  src: url(fonts/archivo.woff2) format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-family: Gabarito;
+  src: url(fonts/gabarito.woff2) format("woff2");
+  font-weight: 400 900;
   font-display: swap;
 }
 

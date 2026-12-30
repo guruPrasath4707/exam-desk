@@ -30,7 +30,7 @@ This file is public. Never put marks, names, campus or other personal details in
 - Every page works on a phone, has labels and keyboard controls, and never uses colour as the only signal.
 - Every visual asks for a prediction before showing the next step and has a text step table.
 - An answer is not sent to the browser until an attempt is submitted.
-- The look is a line map (`docs/design.md`, "Look"). Reuse its pieces in `parts.html` and `style.css`. Yellow only marks what comes next.
+- The look is "One thing now" (`docs/design.md`, "Look"): one large field in the colour of the course to study. Reuse its pieces in `parts.html` and `style.css`. Text on a course colour is always dark.
 - Styles are plain CSS, charts are inline SVG, fonts are files in the repo. No CDN. Do not loosen the Content-Security-Policy.
 - Do not build: portal scraping, a code judge, an MCQ test series, AI as final grader, peer features.
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import bar, bar_numbers, top_line, verdict, unpublished %}
+{% from "parts.html" import bar_numbers, tank, verdict, unpublished %}
 {% block title %}Marks{% endblock %}
 {% block main %}
 <div class="wrap page">
@@ -7,23 +7,19 @@
 {% set drawn = namespace(any=false, missing=false) %}
 {% for course in courses %}{% if results[course.id] %}{% set drawn.any = true %}{% else %}{% set drawn.missing = true %}{% endif %}{% endfor %}
 {% if drawn.any %}
-<p class="key c0"><span><svg><rect class="earned" width="100%" height="100%"/></svg>Earned</span> <span><svg><rect class="open" width="100%" height="100%"/></svg>Still reachable</span> <span><svg><rect class="lost" width="100%" height="100%"/></svg>Lost</span></p>
-<div class="bars all">
-  {{ top_line(top) }}
-  <ul style="--text:{{ top.lowest - 2 }}%">
+<ul class="tanks">
   {% for course in courses if results[course.id] %}
   {% set result = results[course.id] %}
-    <li class="{{ colour(course) }}">
-      <h2 class="h3"><a href="/courses/{{ course.id }}/marks">{{ course.name }}</a></h2>
-      {% if not result.problem %}{{ bar(result) }}{% endif %}
-      <p>{{ verdict(result, top) }}</p>
-      {% if not result.problem %}<p class="numbers soft">{{ bar_numbers(result) }}</p>{% endif %}
-      {% if not course.scheme_source %}<p class="soft">Scheme unconfirmed</p>{% endif %}
-    </li>
+  <li class="{{ colour(course) }}">
+    {% if not result.problem %}{{ tank(result, top) }}{% endif %}
+    <h2 class="h3"><a href="/courses/{{ course.id }}/marks">{{ course.name }}</a></h2>
+    <p>{{ verdict(result, top) }}</p>
+    {% if not result.problem %}<p class="numbers soft">{{ bar_numbers(result) }}</p>{% endif %}
+    {% if not course.scheme_source %}<p class="soft">Scheme unconfirmed</p>{% endif %}
+  </li>
   {% endfor %}
-  </ul>
-</div>
-<p class="soft">"Still reachable" is what is not graded yet. When the hatched part crosses the {{ top.letter }} line, {{ top.letter }} is no longer possible.</p>
+</ul>
+<p class="soft">Earned marks fill from the bottom. Lost marks push down from the top, and when they cross the {{ top.letter }} line, {{ top.letter }} is no longer possible. The pale part is not graded yet.</p>
 {{ unpublished() }}
 {% endif %}
 {% if not courses %}<div class="empty"><p>No current semester is loaded.</p></div>{% endif %}

@@ -1,4 +1,4 @@
-"""Home and one course."""
+"""Today, all courses, and one course."""
 
 import sqlite3
 from datetime import date
@@ -37,7 +37,7 @@ def get_units(con: sqlite3.Connection, course_id: str) -> list[sqlite3.Row]:
 
 
 def semester_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> dict:
-    """Everything the home page shows for one semester."""
+    """Everything the Today and Courses pages show for one semester."""
     courses = []
     for row in con.execute(COURSES + " WHERE semester_id = ? ORDER BY position", (semester["id"],)):
         units = get_units(con, row["id"])
@@ -48,36 +48,52 @@ def semester_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -
     plain = [overview.Course(c["row"]["id"], c["row"]["credits"],
                              [overview.Unit(u["id"], bool(u["started"])) for u in c["units"]])
              for c in courses]
-    study = overview.study_next(plain)
-    if study:
-        course = next(c for c in courses if c["row"]["id"] == study.course)
-        unit = next(u for u in course["units"] if u["id"] == study.unit)
-        study = {"course": course["row"], "unit": unit, "left": study.left}
+    study = []
+    for item in overview.study_order(plain):
+        course = next(c for c in courses if c["row"]["id"] == item.course)
+        unit = next(u for u in course["units"] if u["id"] == item.unit)
+        topics = con.execute("SELECT title FROM topic WHERE unit_id = ? ORDER BY position",
+                             (item.unit,)).fetchall()
+        study.append({"course": course["row"], "unit": unit, "left": item.left, "topics": topics})
 
     rows = con.execute("SELECT * FROM test_window WHERE semester_id = ?", (semester["id"],)).fetchall()
     windows = [overview.Window(
         w["name"], date.fromisoformat(w["starts_on"]),
         date.fromisoformat(w["ends_on"]) if w["ends_on"] else None) for w in rows]
-    starts = date.fromisoformat(semester["starts_on"]) if semester["starts_on"] else None
     return {
         "row": semester, "courses": courses, "study": study,
         "progress": overview.progress(plain),
-        "total": sum(c["row"]["credits"] or 0 for c in courses),
+        "top": get_grades(con)[0],
+        "width": max((u["number"] for c in courses for u in c["units"]), default=0),
         "countdown": overview.countdown(today, windows),
-        "timeline": overview.timeline(today, starts, windows),
+        "dates": overview.dates(today, windows),
         "dates_confirmed": all(w["confirmed"] for w in rows)}
 
 
+def current_semesters(con: sqlite3.Connection, today: date) -> list[dict]:
+    rows = con.execute(
+        "SELECT * FROM semester WHERE status = 'current' ORDER BY number DESC").fetchall()
+    return [semester_view(con, row, today) for row in rows]
+
+
 @router.get("/")
-def home(request: Request):
+def show_today(request: Request):
     state = request.app.state
     with db.open_db(state.config.db_path) as con:
-        semesters = con.execute("SELECT * FROM semester ORDER BY number DESC").fetchall()
-        current = [semester_view(con, s, state.today()) for s in semesters if s["status"] == "current"]
+        semesters = current_semesters(con, state.today())
+    return page(request, "today.html", semesters=semesters)
+
+
+@router.get("/courses")
+def show_courses(request: Request):
+    state = request.app.state
+    with db.open_db(state.config.db_path) as con:
+        semesters = current_semesters(con, state.today())
+        rows = con.execute(
+            "SELECT * FROM semester WHERE status != 'current' ORDER BY number DESC").fetchall()
         earlier = [(s, con.execute(COURSES + " WHERE semester_id = ? ORDER BY position",
-                                   (s["id"],)).fetchall())
-                   for s in semesters if s["status"] != "current"]
-    return page(request, "home.html", current=current, earlier=earlier)
+                                   (s["id"],)).fetchall()) for s in rows]
+    return page(request, "courses.html", semesters=semesters, earlier=earlier)
 
 
 @router.get("/courses/{course_id}")

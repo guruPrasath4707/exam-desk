@@ -14,6 +14,25 @@
 <span>Earned {{ result.earned | show }}</span> <span>Still reachable {{ (100 - result.lost - result.earned) | show }}</span> <span>Lost {{ result.lost | show }}</span>
 {% endmacro %}
 
+{% macro tank(result, top) %}
+{# The same sums standing up: earned fills from the bottom, lost pushes down from the top. #}
+{% set open = 100 - result.lost - result.earned %}
+<div class="tank" role="img" aria-label="Earned {{ result.earned | show }}, still reachable {{ open | show }}, lost {{ result.lost | show }}">
+  <span class="fill" style="height:{{ result.earned | percent }}"></span>
+  <span class="gone" style="height:{{ result.lost | percent }}"></span>
+  <span class="goal" style="bottom:{{ top.lowest }}%"><b>{{ top.letter }} {{ top.lowest }}</b></span>
+</div>
+{% endmacro %}
+
+{% macro needed(result, top) %}
+{# The one number that matters for this course. #}
+{% if result.finished %}<b>{{ result.highest_total | show }}</b> total, grade {{ result.grade or "F" }}
+{% elif result.target %}<b>{{ result.target[1] }}</b> of {{ result.paper_maximum | show }} for {{ result.target[0] }}{% if result.target[0] != top.letter %}. <strong>{{ top.letter }} is not possible.</strong>{% endif %}
+{% elif result.paper_marks %}<strong>No passing grade is possible any more.</strong>
+{% else %}<b>{{ result.highest_total | show }}</b> highest total, no paper
+{% endif %}
+{% endmacro %}
+
 {% macro top_line(top) %}<span class="top-line" style="left:{{ top.lowest }}%"><b>{{ top.letter }} {{ top.lowest }}</b></span>{% endmacro %}
 
 {% macro verdict(result, top) %}

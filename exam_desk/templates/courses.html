@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "parts.html" import code, credits %}
+{% block title %}Courses{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Courses</h1>
+{% for semester in semesters %}
+{% set progress = semester.progress %}
+<h2>{% if progress.percent is none %}No unit lists yet{% else %}{{ progress.percent }}% of {{ "the semester" if semesters | length == 1 else semester.row.name }} started{% endif %}</h2>
+{% if progress.known %}<p>{{ progress.started | show }} of the {{ progress.known | show }} credits that have a unit list.{% if progress.unknown %} {{ progress.unknown | show }} credits have no unit list yet, so they are not counted.{% endif %}</p>{% endif %}
+{% if semester.courses %}
+{% if semester.width %}<p class="soft">Filled means started, dashed means not started.</p>{% endif %}
+<table class="grid">
+  <thead><tr><th scope="col">Course</th>{% for number in range(1, semester.width + 1) %}<th scope="col"><span class="long">Unit </span>{{ number }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for course in semester.courses %}
+  <tr class="{{ colour(course.row) }}">
+    <th scope="row"><a href="/courses/{{ course.row.id }}">{{ course.row.name }}</a> <span class="soft">{{ credits(course.row) }}</span></th>
+    {% for number in range(1, semester.width + 1) if course.units %}
+    {% set unit = course.units | selectattr("number", "equalto", number) | first %}
+    <td>{% if unit %}<a class="cell{% if unit.started %} on{% endif %}" href="/units/{{ unit.id }}"><span class="title">{{ unit.title or "Title not known yet" }}</span> <span class="state">{{ "Started" if unit.started else "Not started" }}</span></a>{% endif %}</td>
+    {% else %}
+    <td colspan="{{ [semester.width, 1] | max }}" class="soft">No unit list yet</td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty"><p>{{ semester.row.name }} has no courses yet. Add them to its file and load it again.</p></div>
+{% endif %}
+{% else %}
+<div class="empty"><p>No current semester is loaded.</p></div>
+{% endfor %}
+{% if earlier %}
+<h2>Earlier semesters</h2>
+{% for semester, courses in earlier %}
+<h3>{{ semester.name }}{% if semester.status == "archived" %} (archived){% endif %}</h3>
+<ul class="rows">{% for course in courses %}<li class="{{ colour(course) }}"><span class="swatch"></span><a class="grow" href="/courses/{{ course.id }}">{{ course.name }}</a><span class="soft">{{ code(course) }}</span></li>{% else %}<li class="soft">No courses yet.</li>{% endfor %}</ul>
+{% endfor %}
+{% endif %}
+</div>
+{% endblock %}

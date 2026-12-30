@@ -56,7 +56,7 @@
       <h2>{{ "Started" if unit.started else "Not started" }}</h2>
       <p class="numbers"><span>{{ count(unit.notes, "note", "notes") }}</span> <span>{{ count(unit.questions, "question", "questions") }}</span></p>
       <form method="post" action="/units/{{ unit.id }}/started">
-        <button class="{{ "outline" if unit.started else "yellow" }}" name="started" value="{{ "no" if unit.started else "yes" }}">{{ "Undo start" if unit.started else "Start this unit" }}</button>
+        <button {% if unit.started %}class="outline" {% endif %}name="started" value="{{ "no" if unit.started else "yes" }}">{{ "Undo start" if unit.started else "Start this unit" }}</button>
       </form>
     </section>
     <section>
