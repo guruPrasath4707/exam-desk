@@ -57,3 +57,32 @@ Written so you can explain it yourself. Updated after each phase.
 3. Why does the login limit count wrong keys for the whole app, not per phone?
 4. You delete a PDF by mistake and notice 10 days later. Where is it? And after 20 days?
 5. Which test fails if someone changes `127.0.0.1` to `0.0.0.0`?
+
+## Phase 1: marks
+
+### What happens when you save a score
+
+1. The form sends the id and score of every part to `save_scores()` in `pages/marks.py`.
+2. If the ids are not exactly the saved ones, the scheme was changed in another tab. Nothing is saved and you see "That page was out of date".
+3. Each score is checked by `read_number()`. If one is wrong, none is saved, and the page comes back with what you typed.
+4. The browser is sent back to the page, which calls `summary()` in `marks.py` and shows the result.
+
+### The sum, by hand
+
+You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, so the paper must give 91 - 56 = 35 of its 40. The paper is marked out of 75: 35 x 75 / 40 = 65.6, rounded up to 66.
+
+`summary()` does this for every grade. The first one that does not need more than 75 is the target.
+
+### The ideas worth knowing
+
+**Lost, not earned.** On day one you have earned 0, but lost nothing. Counting from what is lost is why the page says 59 and not "not possible".
+
+**Exact numbers.** Three tests sharing 50 marks are worth 50/3 each. As a normal computer number that is slightly off, and one such error at the edge turns "75" into "not possible". `Fraction` keeps the top and bottom of the fraction instead. Rounding happens only in `show()`, never before a comparison.
+
+**Sums apart from pages.** `marks.py` knows nothing about the web or the database. You can try it in a Python prompt, and Phase 5 can use it for the queue.
+
+### Test yourself
+
+1. You lost 10. Why is O gone, although 100 - 10 = 90 is so close?
+2. Why does attendance of 2249 out of 3000 show 74.9% and not 75%?
+3. What must change if a new regulation adds a grade between A and B+? (No function has to.)

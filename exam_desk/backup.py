@@ -353,6 +353,10 @@ def export_data(con: sqlite3.Connection) -> dict:
 
 # --- Restoring
 
+# These are filled when a database is made, so they do not count as your data.
+BUILT_IN = ("setting", "grade")
+
+
 def has_data(path: Path) -> bool:
     if not path.exists():
         return False
@@ -361,7 +365,7 @@ def has_data(path: Path) -> bool:
             tables = export_data(con)["tables"]
     except sqlite3.Error:
         return True  # unknown file: do not write over it
-    return any(rows for name, rows in tables.items() if name != "setting")
+    return any(rows for name, rows in tables.items() if name not in BUILT_IN)
 
 
 def newest_database(folder: Path) -> Path:

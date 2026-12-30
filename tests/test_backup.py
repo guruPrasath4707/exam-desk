@@ -263,7 +263,7 @@ def test_the_zip_holds_the_database_and_readable_json(filled):
         assert sorted(z.namelist()) == ["exam_desk.db", "export.json"]
         data = json.loads(z.read("export.json"))
     assert data["tables"]["course"][0]["name"] == "Theory of Tea"
-    assert data["migrations"] == ["0001_foundation", "0002_install_id"]
+    assert data["migrations"] == sorted(f.stem for f in db.MIGRATIONS.glob("*.sql"))
 
 
 def test_two_backups_in_one_second_do_not_overwrite_each_other(filled):

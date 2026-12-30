@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is built and waits for the owner to use it.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and waits for the owner to use it.
 
 ## What it is for
 
@@ -50,7 +50,8 @@ regulation > semester > course > unit > topic
 | Table | Main columns |
 |---|---|
 | regulation | id, name |
-| semester | id, regulation, number, dates, status (past, current, archived), SGPA and credits for past ones |
+| semester | id, regulation, number, dates, status (past, current, archived) |
+| semester_result | semester number, SGPA, credits: finished semesters, for the CGPA. Separate, so an old semester needs no course list |
 | course | id, semester, code, name, credits, syllabus version, code confirmed or not, scheme source, classes held, classes attended |
 | unit | id, course, number, title, syllabus text, source, started or not |
 | topic | id, unit, position, title |
@@ -86,8 +87,10 @@ regulation > semester > course > unit > topic
 | Course | 0 | Units with counts of notes and questions; zero is shown as "none yet" |
 | Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
 | Backup | 0 | Back up now, download JSON, last backup time, second folder |
-| Marks | 1 | All courses: earned, lost, still reachable, paper mark needed |
-| Course marks | 1 | Edit components and scores, attendance, scheme source |
+| Marks | 1 | All courses with the paper mark for the highest grade still possible; earlier semesters and CGPA |
+| Course marks | 1 | Earned, lost, still reachable, what each grade needs, scores, attendance |
+| Marking scheme | 1 | Parts, weights, maximum marks, and where the scheme was checked |
+| Grades | 1 | Lowest mark for each grade, with its source |
 | Import | 2, 3 | Preview first, then confirm |
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
@@ -143,6 +146,8 @@ Paper mark for A+: 62 out of 75
 - **Target grade** = the highest grade whose paper mark is not above the paper maximum. The page shows it with its paper mark. If it is not O, the page first says "O is not possible".
 - If even C is out of reach, the page says so and shows no paper mark.
 - Sums use Python's `Fraction`, which stays exact where decimals cannot (50 marks split over 3 tests). Numbers are rounded only for display.
+- A scheme starts from one of three kinds: theory, theory with practical, project. You choose how many unit tests count, because that is not confirmed. They share the CLA-1 weight equally, as the regulations take their average.
+- A weight can be a fraction such as 50/3.
 - If the weights do not add up to 100, the page says so and shows no paper mark.
 - No paper: show the highest total still possible (100 - lost) and the grade it gives.
 - Once the paper is graded, show the total and its grade.

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "marks_parts.html" import unpublished, confirmed %}
+{% block title %}Marks, {{ course.name }}{% endblock %}
+{% block main %}
+<p class="path"><a href="/marks">Marks</a> / <a href="/courses/{{ course.id }}">{{ course.name }}</a></p>
+<h1>Marks: {{ course.name }}</h1>
+
+{% if not parts %}
+<p class="missing">No marking scheme yet.</p>
+<h2>Start a scheme</h2>
+<p>This fills in the parts. You can change all of them afterwards. It stays unconfirmed until you say where you checked it.</p>
+{% if problems.scheme %}<p class="warning" id="scheme-problem" role="alert">{{ problems.scheme }}</p>{% endif %}
+<form method="post" action="/courses/{{ course.id }}/scheme/start" class="stack">
+  <label for="kind">Kind of course</label>
+  <select id="kind" name="kind">
+    {% for key, scheme in schemes.items() %}<option value="{{ key }}">{{ scheme[0] }}</option>{% endfor %}
+  </select>
+  <label for="tests">Unit tests that count</label>
+  <p class="small" id="tests-help">Not known yet: ask your faculty. The calendar has four.</p>
+  <input id="tests" name="tests" inputmode="numeric" value="4" aria-describedby="tests-help">
+  <label for="maximum">Marks per unit test</label>
+  <p class="small" id="maximum-help">Not known yet either. 50 is an assumption until your faculty confirms it.</p>
+  <input id="maximum" name="maximum" inputmode="decimal" value="50" aria-describedby="maximum-help">
+  <button>Start with this</button>
+</form>
+{% else %}
+
+{% if result.problem %}
+<p class="warning"><strong>{{ result.problem }}</strong> <a href="/courses/{{ course.id }}/scheme">Correct the scheme</a></p>
+{% elif result.finished %}
+<p class="big">Total {{ result.highest_total | show }} of 100. Grade {{ result.grade or "F" }}</p>
+{% elif result.paper_marks %}
+  {% if not result.target %}
+  <p class="big">No passing grade is possible any more.</p>
+  {% else %}
+  {% if result.target[0] != result.paper_marks[0][0] %}
+  <p><strong>{{ result.paper_marks[0][0] }} is not possible.</strong> Highest grade still possible: {{ result.target[0] }}</p>
+  {% endif %}
+  <p class="big">Paper mark for {{ result.target[0] }}: {{ result.target[1] }} out of {{ result.paper_maximum | show }}</p>
+  <p class="small">if you score everything still left</p>
+  {% endif %}
+{% else %}
+<p class="big">Highest total still possible: {{ result.highest_total | show }} of 100. Grade {{ result.grade or "F" }}</p>
+{% endif %}
+
+<dl class="facts">
+  <div><dt>Earned</dt><dd>{{ result.earned | show }}</dd></div>
+  <div><dt>Lost</dt><dd>{{ result.lost | show }}</dd></div>
+  <div><dt>Still reachable</dt><dd>{{ result.reachable | show }} of {{ result.internal | show }}{% if result.has_paper %} internal{% endif %}</dd></div>
+</dl>
+{{ unpublished() }}
+
+{% if result.paper_marks %}
+<h2>What each grade needs</h2>
+<table>
+  <thead><tr><th scope="col">Grade</th><th scope="col">In the paper</th></tr></thead>
+  <tbody>
+  {% for letter, mark in result.paper_marks %}
+  <tr><th scope="row">{{ letter }}</th><td>{% if mark is none %}Not possible{% else %}{{ mark }} out of {{ result.paper_maximum | show }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>Scores</h2>
+<p class="small">Leave a part empty until it is graded.</p>
+{% for part in parts if problems[part.id] %}<p class="warning" id="problem-{{ part.id }}" role="alert">{{ problems[part.id] }}</p>{% endfor %}
+<form method="post" action="/courses/{{ course.id }}/marks">
+  <ul class="ruled">
+  {% for part in parts %}
+    <li>
+      <span class="margin"><label for="score-{{ part.id }}"><span class="visually-hidden">{{ part.name }}, out of {{ part.maximum }}</span></label><input id="score-{{ part.id }}" name="score" inputmode="decimal" autocomplete="off" value="{{ part.score if part.score is not none else "" }}"{% if problems[part.id] %} aria-invalid="true" aria-describedby="problem-{{ part.id }}"{% if part.id == (problems.keys() | first) %} autofocus{% endif %}{% endif %}></span>
+      <span class="line">{{ part.name }}<span class="small"><span>out of {{ part.maximum }}</span> <span>worth {{ part.weight }}</span>{% if part.scored_on %} <span>entered {{ part.scored_on }}</span>{% endif %}</span></span>
+      <input type="hidden" name="id" value="{{ part.id }}">
+    </li>
+  {% endfor %}
+  </ul>
+  <button>Save scores</button>
+</form>
+
+<h2>Scheme</h2>
+<p>{{ confirmed(course) }}. <a href="/courses/{{ course.id }}/scheme">{% if course.scheme_source %}Change it{% else %}Change or confirm it{% endif %}</a></p>
+{% endif %}
+
+<h2>Attendance</h2>
+{% if percent %}
+<p>{{ course.classes_attended }} of {{ course.classes_held }} classes: {{ percent }}%{% if not enough %}. <strong>This is below {{ needed }}%,</strong> which the regulations require to sit the semester exam{% endif %}.</p>
+{% else %}
+<p class="missing">No attendance entered yet.</p>
+{% endif %}
+{% if problems.attendance %}<p class="warning" id="attendance-problem" role="alert">{{ problems.attendance }}</p>{% endif %}
+<form method="post" action="/courses/{{ course.id }}/attendance" class="row">
+  <p><label for="held">Classes held</label><input id="held" name="held" inputmode="numeric" value="{{ attendance[0] }}" {% if problems.attendance %}aria-invalid="true" aria-describedby="attendance-problem" autofocus{% endif %}></p>
+  <p><label for="attended">Attended</label><input id="attended" name="attended" inputmode="numeric" value="{{ attendance[1] }}"></p>
+  <button>Save attendance</button>
+</form>
+{% endblock %}
