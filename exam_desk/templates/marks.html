@@ -1,63 +1,57 @@
 {% extends "base.html" %}
-{% from "marks_parts.html" import unpublished %}
+{% from "parts.html" import bar, bar_numbers, top_line, verdict, unpublished %}
 {% block title %}Marks{% endblock %}
 {% block main %}
+<div class="wrap page">
 <h1>Marks</h1>
-{% if courses %}
-<p class="small">The number in the margin is the paper mark for the highest grade still possible, if you score everything still left.</p>
-<ul class="ruled">
-  {% for course in courses %}
+{% set drawn = namespace(any=false, missing=false) %}
+{% for course in courses %}{% if results[course.id] %}{% set drawn.any = true %}{% else %}{% set drawn.missing = true %}{% endif %}{% endfor %}
+{% if drawn.any %}
+<p class="key c0"><span><svg><rect class="earned" width="100%" height="100%"/></svg>Earned</span> <span><svg><rect class="open" width="100%" height="100%"/></svg>Still reachable</span> <span><svg><rect class="lost" width="100%" height="100%"/></svg>Lost</span></p>
+<div class="bars all">
+  {{ top_line(top) }}
+  <ul style="--text:{{ top.lowest - 2 }}%">
+  {% for course in courses if results[course.id] %}
   {% set result = results[course.id] %}
-  <li>
-    <span class="margin strong">{% if result and result.target %}{{ result.target[1] }}{% else %}-{% endif %}</span>
-    <span class="line">
-      <a href="/courses/{{ course.id }}/marks">{{ course.name }}</a>
-      <span class="small">
-        {% if not result %}<span class="missing">No marking scheme yet</span>
-        {% elif result.problem %}<span>{{ result.problem }}</span>
-        {% elif result.finished %}<span>Total {{ result.highest_total | show }} of 100, grade {{ result.grade or "F" }}</span>
-        {% elif result.target %}
-          {% if result.target[0] != result.paper_marks[0][0] %}<span>{{ result.paper_marks[0][0] }} is not possible.</span>{% endif %}
-          <span>{{ result.target[0] }} needs {{ result.target[1] }} out of {{ result.paper_maximum | show }}</span>
-        {% elif result.paper_marks %}<span>No passing grade is possible any more</span>
-        {% else %}<span>Highest total still possible: {{ result.highest_total | show }} of 100, grade {{ result.grade or "F" }}</span>
-        {% endif %}
-        {% if result %}<span>Lost {{ result.lost | show }}</span>
-        {% if not course.scheme_source %}<span>Scheme unconfirmed</span>{% endif %}{% endif %}
-      </span>
-    </span>
-  </li>
+    <li class="{{ colour(course) }}">
+      <h2 class="h3"><a href="/courses/{{ course.id }}/marks">{{ course.name }}</a></h2>
+      {% if not result.problem %}{{ bar(result) }}{% endif %}
+      <p>{{ verdict(result, top) }}</p>
+      {% if not result.problem %}<p class="numbers soft">{{ bar_numbers(result) }}</p>{% endif %}
+      {% if not course.scheme_source %}<p class="soft">Scheme unconfirmed</p>{% endif %}
+    </li>
   {% endfor %}
-</ul>
+  </ul>
+</div>
+<p class="soft">"Still reachable" is what is not graded yet. When the hatched part crosses the {{ top.letter }} line, {{ top.letter }} is no longer possible.</p>
 {{ unpublished() }}
-{% else %}
-<p class="missing">No current semester is loaded.</p>
+{% endif %}
+{% if not courses %}<div class="empty"><p>No current semester is loaded.</p></div>{% endif %}
+{% if drawn.missing %}
+<h2>No marking scheme yet</h2>
+<ul class="rows">{% for course in courses if not results[course.id] %}<li class="{{ colour(course) }}"><span class="swatch"></span><span class="grow">{{ course.name }}</span><a href="/courses/{{ course.id }}/marks">Start<span class="visually-hidden"> a scheme for {{ course.name }}</span></a></li>{% endfor %}</ul>
 {% endif %}
 <p><a href="/marks/grades">Lowest mark for each grade</a></p>
 
 <h2>Earlier semesters</h2>
 {% if semesters %}
 <p class="big">CGPA {{ cgpa }}</p>
-<ul class="ruled">
+<ul class="rows">
   {% for semester in semesters %}
-  <li>
-    <span class="margin strong">{{ semester.sgpa }}</span>
-    <span class="line split">
-      <span>Semester {{ semester.number }}<span class="small">SGPA {{ semester.sgpa }}, {{ semester.credits }} credits</span></span>
-      <form method="post" action="/marks/semesters/{{ semester.number }}/delete"><button class="quiet">Remove<span class="visually-hidden"> number {{ semester.number }}</span></button></form>
-    </span>
-  </li>
+  <li><span class="grow">Semester {{ semester.number }} <span class="soft">SGPA {{ semester.sgpa }}, {{ semester.credits }} credits</span></span>
+    <form method="post" action="/marks/semesters/{{ semester.number }}/delete"><button class="plain">Remove<span class="visually-hidden"> number {{ semester.number }}</span></button></form></li>
   {% endfor %}
 </ul>
 {% else %}
-<p class="missing">No earlier semesters yet.</p>
+<div class="empty"><p><strong>No earlier semesters yet.</strong> Add the SGPA and credits of one below, and your CGPA appears here.</p></div>
 {% endif %}
 <h3>Add or correct a semester</h3>
 {% if problem %}<p class="warning" id="semester-problem" role="alert">{{ problem }}</p>{% endif %}
 <form method="post" action="/marks/semesters" class="row">
-  <p><label for="number">Semester</label><input id="number" name="number" inputmode="numeric" value="{{ typed.number }}" {% if problem %}aria-describedby="semester-problem"{% endif %}></p>
+  <p><label for="number">Semester</label><input id="number" name="number" inputmode="numeric" value="{{ typed.number }}" {% if problem %}aria-describedby="semester-problem" autofocus{% endif %}></p>
   <p><label for="sgpa">SGPA</label><input id="sgpa" name="sgpa" inputmode="decimal" value="{{ typed.sgpa }}"></p>
   <p><label for="credits">Credits</label><input id="credits" name="credits" inputmode="decimal" value="{{ typed.credits }}"></p>
-  <button>Save</button>
+  <button>Save semester</button>
 </form>
+</div>
 {% endblock %}

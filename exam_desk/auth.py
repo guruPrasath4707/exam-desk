@@ -76,6 +76,10 @@ async def guard(request: Request, call_next):
         response = await call_next(request)
     else:
         response = refuse(request)
+    if request.scope["path"].startswith("/static/") and response.status_code in (200, 304):
+        # Nothing private in here. Fonts never change; the browser asks again for styles.
+        fonts = request.scope["path"].endswith(".woff2")
+        response.headers["Cache-Control"] = "private, max-age=31536000" if fonts else "no-cache"
     for name, value in SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
     return response

@@ -1,0 +1,38 @@
+{# Pieces used on more than one page, so every page says and draws the same. #}
+
+{% macro bar(result) %}
+{# Out of 100. From the left: earned, still reachable (not graded yet), lost. #}
+{% set open = 100 - result.lost - result.earned %}
+<svg class="bar" role="img" aria-label="Earned {{ result.earned | show }}, still reachable {{ open | show }}, lost {{ result.lost | show }}">
+  {% if open %}<rect class="open" x="{{ result.earned | percent }}" width="{{ open | percent }}" height="100%"/>{% endif %}
+  {% if result.earned %}<rect class="earned" width="{{ result.earned | percent }}" height="100%"/>{% endif %}
+  {% if result.lost %}<rect class="lost" x="{{ (100 - result.lost) | percent }}" width="{{ result.lost | percent }}" height="100%"/>{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro bar_numbers(result) %}
+<span>Earned {{ result.earned | show }}</span> <span>Still reachable {{ (100 - result.lost - result.earned) | show }}</span> <span>Lost {{ result.lost | show }}</span>
+{% endmacro %}
+
+{% macro top_line(top) %}<span class="top-line" style="left:{{ top.lowest }}%"><b>{{ top.letter }} {{ top.lowest }}</b></span>{% endmacro %}
+
+{% macro verdict(result, top) %}
+{% if result.problem %}{{ result.problem }}
+{% elif result.finished %}Total {{ result.highest_total | show }} of 100, grade {{ result.grade or "F" }}
+{% elif result.target %}{% if result.target[0] != top.letter %}<strong>{{ top.letter }} is not possible.</strong> {% endif %}{{ result.target[0] }} needs {{ result.target[1] }} of {{ result.paper_maximum | show }} in the paper
+{% elif result.paper_marks %}<strong>No passing grade is possible any more.</strong>
+{% else %}Highest total still possible: {{ result.highest_total | show }}, grade {{ result.grade or "F" }}
+{% endif %}
+{% endmacro %}
+
+{% macro code(course) %}{% if course.code %}{{ course.code }}{% if not course.code_confirmed %} (unconfirmed){% endif %}{% else %}Code not known yet{% endif %}{% endmacro %}
+
+{% macro credits(course) %}{% if course.credits is none %}Credits not known yet{% else %}{{ course.credits }} credit{{ "" if course.credits == 1 else "s" }}{% endif %}{% endmacro %}
+
+{% macro unpublished() %}
+<p class="soft">How the university rounds and normalises marks is unpublished, so a total that reaches a grade here may still get another one.</p>
+{% endmacro %}
+
+{% macro confirmed(course) -%}
+{% if course.scheme_source %}Scheme from: {{ course.scheme_source }}{% else %}Scheme unconfirmed{% endif %}
+{%- endmacro %}

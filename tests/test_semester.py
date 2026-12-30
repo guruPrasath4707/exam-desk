@@ -102,6 +102,14 @@ def break_date(d):
     d["semester"]["starts"] = "soon"
 
 
+def break_window_order(d):
+    d["test_windows"][0]["ends"] = d["semester"]["starts"]
+
+
+def break_window_date(d):
+    d["test_windows"][0]["starts"] = None
+
+
 @pytest.mark.parametrize("damage, message", [
     (break_duplicate_id, "ex1-tea"),
     (break_missing_id, "id"),
@@ -110,6 +118,8 @@ def break_date(d):
     (break_unknown_field, "credit"),
     (break_credits, "credits"),
     (break_date, "starts"),
+    (break_window_order, "ends before it starts"),
+    (break_window_date, "starts"),
 ])
 def test_a_wrong_file_is_refused_whole(ready, tmp_path, damage, message):
     data = example()
@@ -147,3 +157,28 @@ def test_loading_again_keeps_the_started_switch(ready, tmp_path):
     load(ready, data, tmp_path)
     assert rows(ready, "SELECT started, title FROM unit WHERE id = 'ex1-tea-u1'") == [
         (1, "New title")]
+
+
+def test_test_dates_are_loaded_and_can_be_corrected(ready, tmp_path):
+    from datetime import date
+
+    load(ready, example(), tmp_path)
+    assert rows(ready, "SELECT id, starts_on, ends_on, confirmed FROM test_window ORDER BY starts_on") == [
+        ("ex1-test1", "2030-02-04", "2030-02-08", 0), ("ex1-final", "2030-05-06", None, 0)]
+    data = example()
+    data["test_windows"][1]["starts"] = date(2030, 5, 13)
+    assert load(ready, data, tmp_path).changed == ["ex1-final"]
+
+
+def test_a_file_without_test_dates_still_loads(ready, tmp_path):
+    data = example()
+    del data["test_windows"]
+    load(ready, data, tmp_path)
+    assert rows(ready, "SELECT count(*) FROM test_window") == [(0,)]
+
+
+def test_removed_test_dates_are_reported(ready, tmp_path):
+    load(ready, example(), tmp_path)
+    data = example()
+    del data["test_windows"][0]
+    assert load(ready, data, tmp_path).not_in_file == ["ex1-test1"]

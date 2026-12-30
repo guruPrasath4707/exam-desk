@@ -54,8 +54,9 @@ def overview(request: Request, status: int = 200, problem: str = "", typed: dict
             " WHERE semester.status = 'current' ORDER BY semester.number, course.position").fetchall()
         results = {c["id"]: summarise(con, c["id"]) for c in courses}
         semesters = con.execute("SELECT * FROM semester_result ORDER BY number").fetchall()
+        top = get_grades(con)[0]
     cgpa = marks.cgpa((Fraction(s["sgpa"]), Fraction(s["credits"])) for s in semesters)
-    return page(request, "marks.html", status, courses=courses, results=results,
+    return page(request, "marks.html", status, courses=courses, results=results, top=top,
                 semesters=semesters, cgpa=cgpa, problem=problem, typed=typed or {})
 
 
@@ -138,6 +139,7 @@ def course_page(request: Request, course_id: str, status: int = 200, problems: d
         course = get_course(con, course_id)
         parts = get_parts(con, course_id)
         result = summarise(con, course_id)
+        top = get_grades(con)[0]
     for part, text in zip(parts, typed or []):
         part["score"] = text  # show again what was typed
     held, attended = course["classes_held"], course["classes_attended"]
@@ -145,7 +147,7 @@ def course_page(request: Request, course_id: str, status: int = 200, problems: d
     if attendance is None:
         attendance = ("" if held is None else held, "" if attended is None else attended)
     return page(
-        request, "course_marks.html", status, course=course, parts=parts, result=result,
+        request, "course_marks.html", status, course=course, parts=parts, result=result, top=top,
         problems=problems or {}, schemes=marks.SCHEMES, percent=percent, enough=enough,
         needed=marks.ATTENDANCE_NEEDED, attendance=attendance)
 

@@ -51,6 +51,7 @@ regulation > semester > course > unit > topic
 |---|---|
 | regulation | id, name |
 | semester | id, regulation, number, dates, status (past, current, archived) |
+| test_window | id, semester, name, first day, last day, source, confirmed or not: when tests are held, for the countdown |
 | semester_result | semester number, SGPA, credits: finished semesters, for the CGPA. Separate, so an old semester needs no course list |
 | course | id, semester, code, name, credits, syllabus version, code confirmed or not, scheme source, classes held, classes attended |
 | unit | id, course, number, title, syllabus text, source, started or not |
@@ -74,7 +75,7 @@ regulation > semester > course > unit > topic
 
 **Reloading a semester file** adds and updates. If something disappears from the file, the app reports it and keeps the data.
 
-**What owns what:** the file owns courses, units and topics. The pages own marks, exams, dates and the started switch, so loading the file again never changes them.
+**What owns what:** the file owns courses, units, topics and test dates. The pages own marks, exams, dates and the started switch, so loading the file again never changes them.
 
 **Course codes** come from the official curriculum. They live only in the private semester file, and stay marked unconfirmed until checked in the portal.
 
@@ -83,8 +84,8 @@ regulation > semester > course > unit > topic
 | Page | Phase | What it does |
 |---|---|---|
 | Login | 0 | One key field |
-| Courses | 0 | This semester's courses; past semesters below |
-| Course | 0 | Units with counts of notes and questions; zero is shown as "none yet" |
+| Home | 0, redesigned after 1 | Countdown, one "study this next" action, progress by credits, a card per course; past semesters below |
+| Course | 0, redesigned after 1 | Units as a line of stations with counts of topics, notes and questions; marks beside it |
 | Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
 | Backup | 0 | Back up now, download JSON, last backup time, second folder |
 | Marks | 1 | All courses with the paper mark for the highest grade still possible; earlier semesters and CGPA |
@@ -99,6 +100,24 @@ regulation > semester > course > unit > topic
 | Exams | 5 | Dates, units covered, daily minutes |
 
 A menu entry appears only when its phase is finished.
+
+## Look
+
+A line map. Every course is a line with its own colour, and its units are the stations.
+
+- **Filled station:** started. **Hollow station:** not started. **Dashed line:** no unit list yet.
+- **Yellow** means only one thing: what comes next. On home it is the next test and the "study this next" sign, on a course the next unit.
+- **Marks** are bars out of 100: earned is solid, still reachable (not graded yet) is light, lost is hatched. One line across all bars shows where the top grade starts.
+- **Colours** belong to the course's place in the semester file. Eight are set for light and eight for dark, checked for colour-blind readers and for contrast. A course is always named beside its colour. A ninth course and later ones are grey.
+- **Type** is Archivo, stored in the repo. Headings are wide and heavy, text is normal width.
+- Light and dark follow the device. There is no switch.
+- No JavaScript, no CDN, and the Content-Security-Policy stays as it was.
+
+### Home page rules
+
+- **Countdown:** days to the first day of the next test. On test days it says the test is on. If the last day is not known, it never claims the exams are over.
+- **Study this next:** the first unit not started, in the course with the most credits not started. If two are equal, the earlier course. The card gives the reason. The exam-date queue replaces this rule in Phase 5.
+- **Progress:** each course counts its credits by the share of its units started. Credits without a unit list are left out, and the page says how many. It measures what is started, not what is known.
 
 Today, on a phone:
 
@@ -120,7 +139,7 @@ Marks for one course:
 
 ```
 Algorithms              scheme UNCONFIRMED
-Earned 18.5   Lost 4   Still reachable 56/60
+Earned 18.5   Lost 4   Internals still possible 56/60
 Paper mark for O: 66 out of 75
   if you score everything still left
 O starts at 91 (regulations, R 8.1)
@@ -131,7 +150,7 @@ unpublished, so 91 here may not be an O.
 When O is out of reach:
 
 ```
-Earned 21   Lost 12   Still reachable 48/60
+Earned 21   Lost 12   Internals still possible 48/60
 O is not possible.
 Highest grade still possible: A+
 Paper mark for A+: 62 out of 75
