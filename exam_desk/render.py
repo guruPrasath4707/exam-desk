@@ -6,8 +6,9 @@ from pathlib import Path
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
-from . import backup
+from . import backup, notes
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=[HERE / "templates", HERE / "static"])
@@ -40,8 +41,13 @@ def percent(value) -> str:
     return f"{float(value):.6g}%"
 
 
+def markdown(text: str) -> Markup:
+    return Markup(notes.to_html(text))  # to_html returns only safe HTML
+
+
 templates.env.globals.update(count=count, colour=colour)
-templates.env.filters.update(long_day=long_day, short_day=short_day, percent=percent)
+templates.env.filters.update(
+    long_day=long_day, short_day=short_day, percent=percent, markdown=markdown)
 
 
 def make_daily_backup(app) -> None:

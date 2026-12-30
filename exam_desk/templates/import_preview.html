@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band %}
+{% block title %}Preview, unit {{ unit.number }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Preview") }}
+<div class="wrap page">
+{% if skipped %}<p>{{ skipped }} already there, left out.</p>{% endif %}
+{% if unknown_files %}<div class="warning"><p><strong>Named as a source, but not in this unit's folder:</strong> {{ unknown_files | join(", ") }}. Check the names, or add the files.</p></div>{% endif %}
+{% if bad_formulas %}<div class="warning"><p><strong>These formulas cannot be shown</strong> and will appear as you typed them:</p><ul>{% for formula in bad_formulas %}<li><code>{{ formula }}</code></li>{% endfor %}</ul></div>{% endif %}
+{% if read.points or read.missing %}
+<p>Nothing is saved yet.</p>
+<form method="post" action="/units/{{ unit.id }}/import">
+  <input type="hidden" name="text" value="{{ text }}">
+  <div class="actions"><button>Save {% if read.points %}{{ count(read.points | length, "point", "points") }}{% else %}the missing list{% endif %}</button> <a class="button" href="/units/{{ unit.id }}/import">Cancel</a></div>
+</form>
+<ul class="points">{% for point in read.points %}
+  <li><p class="soft">{{ {"summary": "Summary", "formula": "Formula"}[point.kind] }}{% if point.topic_id %}, {{ titles[point.topic_id] }}{% endif %}</p><div class="prose">{{ point.body | markdown }}</div><p class="soft">{{ point.file }} p. {{ point.page }}</p></li>
+{% endfor %}</ul>
+{% if read.missing %}<h2>Still missing</h2><ul class="rows">{% for item in read.missing %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+{% else %}
+<div class="empty"><p><strong>Nothing new.</strong> Everything in this text is already there.</p><p><a class="button" href="/units/{{ unit.id }}/notes">Read the notes</a></p></div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

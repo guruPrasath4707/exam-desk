@@ -110,3 +110,32 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 1. A course has 4 credits and 2 of 5 units started. How many credits does it add to the progress?
 2. Why does the progress say 99% and not 100% when one unit of 200 is left?
 3. You add a new course at the top of the semester file. What happens to the colours?
+
+## Phase 2: the material library
+
+### What happens when you upload a file
+
+1. `add_files()` in `pages/units.py` first checks the details: source, date and topic. If one is wrong, no file is written.
+2. `library.save()` checks the name, writes the file as `name.part`, and compares it with a file of that name if there is one. The same content is fine. Different content is refused, and nothing is replaced.
+3. The database gets the place of the file and its fingerprint, not the file itself.
+
+### What happens when you import notes
+
+1. `notes.read_summary()` splits the text at empty lines. Every block must end in `[file p. N]`.
+2. The preview shows the points as they will look. It saves nothing.
+3. When you save, the server reads the text again. It does not trust what the preview page sent back.
+4. Every point starts as "unchecked". Only you change that.
+
+### The ideas worth knowing
+
+**A path from outside is never trusted.** `library.find()` works out where a path really ends, following links, and refuses anything outside `sources-private/`. Files are opened by number, `/files/3`, so the address holds no path at all.
+
+**Text becoming HTML.** Notes may come from anywhere, so typed HTML is shown as text. Formulas go through a converter that lets `<script>` through inside `\text{}`. We found that by trying it. So `to_mathml()` reads the result again and accepts only a list of known maths tags. A list of what is allowed is safer than a list of what is forbidden, because you cannot forget something.
+
+**Fingerprints.** A sha256 hash is a short number computed from the content. Same content, same number. If the folder is renamed, the app compares numbers and finds the file again.
+
+### Test yourself
+
+1. Why must an empty line end a point, instead of allowing it inside one?
+2. An HTML file is only downloaded, never opened in the browser. What could happen otherwise?
+3. You correct a course code in the semester file and rename the folder. What does the app do at the next visit, and why does it not lose the files?

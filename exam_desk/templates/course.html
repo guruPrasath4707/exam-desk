@@ -17,7 +17,7 @@
         <span class="dot"><span class="visually-hidden">Unit </span>{{ unit.number }}</span>
         <h3><a href="/units/{{ unit.id }}">{{ unit.title or "Title not known yet" }}</a></h3>
         <p><span>{{ "Started" if unit.started else "Not started" }}</span> <span{% if not unit.topics %} class="soft"{% endif %}>{{ count(unit.topics, "topic", "topics") }}</span></p>
-        <p><span{% if not unit.notes %} class="soft"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span> <span{% if not unit.questions %} class="soft"{% endif %}>{{ count(unit.questions, "question", "questions") }}</span></p>
+        <p><span{% if not unit.notes %} class="soft"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span> <span{% if not unit.questions %} class="soft"{% endif %}>{{ count(unit.questions, "question", "questions") }}</span> <span{% if not unit.materials %} class="soft"{% endif %}>{{ count(unit.materials, "file", "files") }}</span></p>
         {% if unit.id == upcoming %}
         <form method="post" action="/units/{{ unit.id }}/started"><button class="yellow" name="started" value="yes">Start this unit</button></form>
         {% endif %}

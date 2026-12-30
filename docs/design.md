@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and waits for the owner to use it.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it.
 
 ## What it is for
 
@@ -56,8 +56,8 @@ regulation > semester > course > unit > topic
 | course | id, semester, code, name, credits, syllabus version, code confirmed or not, scheme source, classes held, classes attended |
 | unit | id, course, number, title, syllabus text, source, started or not |
 | topic | id, unit, position, title |
-| note_point | unit, topic, kind (summary, formula), text, file, page, status |
-| material | unit, topic, kind (file, link, visual), title, path or address, fingerprint, source, date, campus, faculty, status, wrong flag and reason |
+| note_point | unit, topic, kind (summary, formula), text, file, page, status, wrong reason |
+| material | unit, topic, kind (file, link, visual), title, path or address, fingerprint, source, date, campus, faculty, status, wrong reason |
 | missing_item | unit, text, done date |
 | question | unit, topic, text, marks, exam (FT-I to FT-IV, semester), type, answer, source, file, page, year, status, wrong flag |
 | question_image | question, side (question or answer), position, file, description |
@@ -92,6 +92,9 @@ regulation > semester > course > unit > topic
 | Course marks | 1 | Earned, lost, still reachable, what each grade needs, scores, attendance |
 | Marking scheme | 1 | Parts, weights, maximum marks, and where the scheme was checked |
 | Grades | 1 | Lowest mark for each grade, with its source |
+| Add files and links | 2 | Files found in the unit's folder, uploads, links |
+| File or link | 2 | Details, status, wrong reason, delete after asking |
+| Notes | 2 | Summary and formula sheet, each point with its page; check, correct or mark wrong |
 | Import | 2, 3 | Preview first, then confirm |
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
@@ -194,6 +197,12 @@ Other open cases:
 
 A submitted attempt that is not marked yet stays at the top until you mark it.
 
+## Maths
+
+Formulas are written in LaTeX between `$` signs. The server turns them into MathML, which browsers show without JavaScript. This replaces the earlier plan to use KaTeX, because KaTeX needs scripts and the Content-Security-Policy allows none.
+
+The converter is not trusted: it copies some text through and silently drops what it does not know. So `notes.py` lets only known maths tags out. A formula that cannot be read completely is shown as typed, marked "Formula not readable", and named in the import preview.
+
 ## Images in questions and answers
 
 - Written as `![what it shows](file.png)` in the question or answer text. The file sits in the unit's folder. The description is required, because screen readers use it.
@@ -207,7 +216,9 @@ A submitted attempt that is not marked yet stays at the top until you mark it.
 ## Files and backup
 
 - All files live in `sources-private/<course code>/unit-<n>/`. The app reads them there and also saves uploads there, under their own names. If a different file with that name exists, it refuses and asks.
-- A fingerprint of each file finds it again if a folder moves.
+- A fingerprint of each file finds it again if a folder moves, for example after a course code was corrected.
+- PDF, images and plain text open in the browser. Everything else, also web pages and SVG, is only offered as a download, because it could carry scripts.
+- Marking something wrong hides it from the lists and counts, with the reason, until the reason is cleared.
 - Deleting in the app asks once, then deletes the file.
 
 **Backups hold a complete copy of all current files, which never expires.** Only old database copies and deleted files expire.
@@ -232,7 +243,23 @@ A submitted attempt that is not marked yet stays at the top until you mark it.
 
 Both are Markdown, previewed before saving. An AI can prepare them ahead of time, but the app never calls one.
 
-- **Summary points:** one block per point, ending in `[file.pdf p. 12]`. A point without a file and page is refused.
+- **Notes:** as below. An empty line ends a point, and every point ends in its file and page. If one point has no source, nothing is imported. A line with `##` names the topic, by title or id. Points that are there already are left out, also if capitals or spacing differ. The preview names files that are not in the unit's folder and formulas that cannot be shown.
+
+```
+# Summary
+
+## Drying
+Green tea is not rolled. [handout.pdf p. 12]
+
+# Formulas
+
+$$m = \frac{w}{d}$$ [handout.pdf p. 14-15]
+
+# Missing
+- A past question about drying
+```
+
+  Texts in the unit's folder whose names start with `summary` or `formulas` and end in `.md` are offered by themselves.
 - **Questions:** as below. `unit`, `marks` and the question text are required. Anything else left out is shown as missing, never filled in.
 
 ```
@@ -280,7 +307,7 @@ exam_desk/
   revision.py       queue sums only: no web, no database
   pages/            one file per area
   templates/
-  static/           own CSS, HTMX and KaTeX files kept locally
+  static/           own CSS and icon, and two fonts with their licences
 examples/semester-example.yaml     made up
 tests/
 docs/
@@ -290,7 +317,7 @@ sources-private/    ignored by git: your files
 
 Marks and queue sums are separate from the web code so you can read, test and explain them alone.
 
-**Libraries:** FastAPI, Uvicorn, Jinja2, python-multipart, itsdangerous (signed cookies), PyYAML, python-dotenv, and markdown-it-py from Phase 2. Tests use pytest and httpx2. HTMX and KaTeX (maths) are ready-made files stored in the repo with their licences, so pages work without the internet. Each is added in the first phase that needs it; Phase 0 uses no JavaScript.
+**Libraries:** FastAPI, Uvicorn, Jinja2, python-multipart, itsdangerous (signed cookies), PyYAML, python-dotenv, markdown-it-py with mdit-py-plugins (Markdown), and latex2mathml (maths). Tests use pytest and httpx2. So far no page needs JavaScript, so HTMX is not in the repo yet.
 
 ## Tests per phase
 

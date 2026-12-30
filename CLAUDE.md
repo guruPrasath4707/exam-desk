@@ -21,6 +21,7 @@ This file is public. Never put marks, names, campus or other personal details in
 - Never invent syllabus content, answers, marking rules or dates. Show missing things as missing.
 - Summaries cite file and page on every point and stay "unchecked" until the owner checks them.
 - If a page cannot be read, say so. Do not guess it.
+- Notes for import follow the format in `docs/design.md` ("Import formats"). Write them to `sources-private/<course code>/unit-<n>/summary.md`, and never write them straight into the database.
 - Never rename or rewrite the owner's files. Do not get around logins or paywalls.
 - Link to VisuAlgo and videos. Do not copy or embed their files.
 

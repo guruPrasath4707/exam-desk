@@ -1,9 +1,16 @@
-/* Archivo, SIL Open Font License, see fonts/OFL.txt. Kept apart from style.css
+/* Both are under the SIL Open Font License, see the OFL files in fonts/. Kept apart from style.css
    because the login page may not load files before you are logged in. */
 @font-face {
   font-family: Archivo;
   src: url(fonts/archivo.woff2) format("woff2");
   font-weight: 100 900;
   font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* For formulas. The browser loads it only on pages that have some. */
+@font-face {
+  font-family: "STIX Two Math";
+  src: url(fonts/stix-two-math.woff2) format("woff2");
   font-display: swap;
 }

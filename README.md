@@ -2,13 +2,13 @@
 
 A personal exam preparation app: internal marks tracker, question bank and mock papers.
 
-Built so far: login, courses, units, backups, marks. The plan is in [docs/design.md](docs/design.md).
+Built so far: login, courses, units, backups, marks, material library. The plan is in [docs/design.md](docs/design.md).
 
 ## Access
 
 The code is visible here, but no licence to use it is granted.
 If you want to use it, ask the owner first by opening an issue.
-The font Archivo in `exam_desk/static/fonts/` is not ours. It has its own licence, the SIL Open Font License, in `OFL.txt` there.
+The fonts in `exam_desk/static/fonts/` are not ours. Archivo and STIX Two Math have their own licence, the SIL Open Font License, in the `OFL` files there.
 
 Study material, marks and keys are not stored in this repository.
 
@@ -48,6 +48,20 @@ You need Python 3.11 or newer.
 The semester file can also hold the test dates (`test_windows`). They drive the countdown on the home page.
 
 After changing the semester file, run `load-semester` again. It adds and updates, and never deletes.
+
+## Study material
+
+Put files in `sources-private/<course code>/unit-<n>/`, for example `sources-private/EX101T/unit-1/`. Open the unit in the app and it offers to list them. You can also upload from the phone.
+
+Notes are imported from a text where every point ends in its file and page. The Import page of a unit shows how to write one.
+
+## Updating
+
+After `git pull`, install the libraries again, because an update can need new ones:
+
+```
+pip install -r requirements-dev.txt
+```
 
 ## Phone
 

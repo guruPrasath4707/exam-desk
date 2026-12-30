@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 
 import pytest
@@ -28,14 +29,15 @@ def test_the_route_list_is_complete(visitor):
             "/units/{unit_id}/started", "/backup", "/marks", "/marks/grades",
             "/marks/semesters", "/marks/semesters/{number}/delete", "/courses/{course_id}/marks",
             "/courses/{course_id}/scheme", "/courses/{course_id}/scheme/start",
-            "/courses/{course_id}/attendance",
+            "/courses/{course_id}/attendance", "/files/{material_id}",
+            "/units/{unit_id}/files", "/materials/{material_id}/delete", "/points/{point_id}/check",
             "/backup/export.json", "/static", "/login"} <= paths
 
 
 def test_every_page_and_file_refuses_a_logged_out_request(visitor, example):
     for route in all_routes(visitor.app.routes):
         path = route.path.replace("{course_id}", "ex1-tea").replace("{unit_id}", "ex1-tea-u1")
-        path = path.replace("{number}", "1")
+        path = re.sub(r"\{\w+\}", "1", path)
         if path == "/login":
             continue
         if path == "/static":
