@@ -17,6 +17,22 @@ semester:
   ends:
   status: current        # current, past or archived
 
+# Tests and exams, for the countdown on the home page. Leave the list out if you
+# do not know the dates. Leave "ends" empty if only the first day is known.
+test_windows:
+  - id: ex1-test1
+    name: Test 1
+    starts: 2030-02-04
+    ends: 2030-02-08
+    source: Made up for this example
+    confirmed: no
+  - id: ex1-final
+    name: Final exams
+    starts: 2030-05-06
+    ends:
+    source: Made up for this example
+    confirmed: no
+
 courses:
   - id: ex1-tea
     code: EX101T

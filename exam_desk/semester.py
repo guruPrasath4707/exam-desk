@@ -85,6 +85,10 @@ SEMESTER = {
     "id": (an_id, True), "number": (whole_number, True), "name": (text, True),
     "starts": (day, False), "ends": (day, False), "status": (status, True),
 }
+TEST_WINDOW = {
+    "id": (an_id, True), "name": (text, True), "starts": (day, True), "ends": (day, False),
+    "source": (text, False), "confirmed": (yes_or_no, False),
+}
 COURSE = {
     "id": (an_id, True), "code": (text, False), "code_confirmed": (yes_or_no, False),
     "name": (text, True), "credits": (number, False), "syllabus_version": (text, False),
@@ -145,7 +149,7 @@ def read_file(path: Path) -> list[tuple[str, dict]]:
 
     check = Checker()
     for name in data:
-        if name not in ("regulation", "semester", "courses"):
+        if name not in ("regulation", "semester", "test_windows", "courses"):
             check.problems.append(f"unknown field '{name}'")
 
     regulation = check.part(data.get("regulation"), "regulation", REGULATION)
@@ -159,6 +163,20 @@ def read_file(path: Path) -> list[tuple[str, dict]]:
             "status": semester["status"],
         }),
     ]
+
+    windows = data.get("test_windows") or []
+    if not isinstance(windows, list):
+        check.problems.append("test_windows: must be a list")
+        windows = []
+    for window_data in windows:
+        window = check.part(window_data, "test window", TEST_WINDOW)
+        if window["starts"] and window["ends"] and window["ends"] < window["starts"]:
+            check.problems.append(f"test window {window['id']}: it ends before it starts")
+        rows.append(("test_window", {
+            "id": window["id"], "semester_id": semester["id"], "name": window["name"],
+            "starts_on": window["starts"], "ends_on": window["ends"],
+            "source": window["source"], "confirmed": window["confirmed"] or 0,
+        }))
 
     courses = data.get("courses")
     if not isinstance(courses, list):
@@ -188,7 +206,7 @@ def read_file(path: Path) -> list[tuple[str, dict]]:
     return rows
 
 
-PARENT = {"course": "semester_id", "unit": "course_id", "topic": "unit_id"}
+PARENT = {"test_window": "semester_id", "course": "semester_id", "unit": "course_id", "topic": "unit_id"}
 
 
 def load_semester_file(con: sqlite3.Connection, path: Path) -> LoadReport:
@@ -219,6 +237,8 @@ def load_semester_file(con: sqlite3.Connection, path: Path) -> LoadReport:
     semester_id = rows[1][1]["id"]
     in_database = con.execute(
         """
+        SELECT id FROM test_window WHERE semester_id = :s
+        UNION ALL
         SELECT id FROM course WHERE semester_id = :s
         UNION ALL
         SELECT unit.id FROM unit JOIN course ON course.id = unit.course_id

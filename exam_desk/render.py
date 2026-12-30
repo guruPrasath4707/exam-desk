@@ -1,6 +1,7 @@
 """Turns templates into pages."""
 
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 from fastapi import Request
@@ -19,7 +20,28 @@ def count(number: int, one: str, many: str) -> str:
     return f"{number} {one if number == 1 else many}"
 
 
-templates.env.globals["count"] = count
+def colour(course) -> str:
+    """Each course keeps the colour of its place in the semester file."""
+    return f"c{min(course['position'] - 1, 8)}"
+
+
+def long_day(day: date | str) -> str:
+    """2027-01-25 -> 25 January"""
+    day = date.fromisoformat(day) if isinstance(day, str) else day
+    return f"{day.day} {day:%B}"
+
+
+def short_day(day: date) -> str:
+    return f"{day.day} {day:%b}"
+
+
+def percent(value) -> str:
+    """For places on a drawing, like 22.5%."""
+    return f"{float(value):.6g}%"
+
+
+templates.env.globals.update(count=count, colour=colour)
+templates.env.filters.update(long_day=long_day, short_day=short_day, percent=percent)
 
 
 def make_daily_backup(app) -> None:

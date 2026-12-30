@@ -18,7 +18,7 @@ def run(config, monkeypatch, capsys):
 
 def test_load_semester_reports_what_it_did(run):
     code, text = run("load-semester", "examples/semester-example.yaml")
-    assert code == 0 and "Added 8" in text
+    assert code == 0 and "Added 10" in text
 
 
 def test_a_bad_semester_file_gives_a_plain_message(run, tmp_path):

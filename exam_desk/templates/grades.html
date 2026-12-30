@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Grades{% endblock %}
 {% block main %}
+<div class="wrap page">
 <p class="path"><a href="/marks">Marks</a></p>
 <h1>Lowest mark for each grade</h1>
 <p>Out of 100, after normalisation. How the university normalises marks is unpublished.</p>
 {% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
 <form method="post" action="/marks/grades" class="stack">
-  <ul class="ruled">
+  <ul class="rows scores">
     {% for grade in grades %}
     <li>
-      <span class="margin strong">{{ grade.letter }}</span>
-      <span class="line"><label for="lowest-{{ loop.index }}">Lowest mark for {{ grade.letter }}</label>
+      <label class="grow" for="lowest-{{ loop.index }}"><strong>{{ grade.letter }}</strong> <span class="soft">starts at</span></label>
       <input type="hidden" name="letter" value="{{ grade.letter }}">
-      <input id="lowest-{{ loop.index }}" name="lowest" inputmode="numeric" value="{{ grade.lowest }}"></span>
+      <input id="lowest-{{ loop.index }}" name="lowest" inputmode="numeric" value="{{ grade.lowest }}">
     </li>
     {% endfor %}
   </ul>
@@ -20,4 +20,5 @@
   <input id="source" name="source" value="{{ source }}">
   <button>Save grades</button>
 </form>
+</div>
 {% endblock %}

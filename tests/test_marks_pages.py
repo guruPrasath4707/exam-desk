@@ -47,7 +47,7 @@ def test_a_new_scheme_is_unconfirmed_and_needs_59(started):
     assert "Scheme unconfirmed" in page
     assert "Paper mark for O: 59 out of 75" in page
     assert "if you score everything still left" in page
-    assert "Lost 0" in page and "Still reachable 60 of 60" in page
+    assert "Lost 0" in page and "Internals still possible 60 of 60" in page
     assert "unpublished" in page
 
 
@@ -55,7 +55,7 @@ def test_entering_scores(started, config, today):
     response = started.post(COURSE, data=scores(config, "46", "", "10", ""))
     assert response.status_code == 303
     page = words(started.get(COURSE))
-    assert "Earned 33" in page and "Lost 2" in page and "Still reachable 58 of 60" in page
+    assert "Earned 33" in page and "Lost 2" in page and "Internals still possible 58 of 60" in page
     assert "Paper mark for O: 62 out of 75" in page
     assert [p["score"] for p in parts(config)] == ["46", None, "10", None]
     assert parts(config)[0]["scored_on"] == today.isoformat()

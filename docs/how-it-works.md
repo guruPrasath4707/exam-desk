@@ -86,3 +86,27 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 1. You lost 10. Why is O gone, although 100 - 10 = 90 is so close?
 2. Why does attendance of 2249 out of 3000 show 74.9% and not 75%?
 3. What must change if a new regulation adds a grade between A and B+? (No function has to.)
+
+## The redesign
+
+### How the home page is made
+
+1. `home()` in `pages/courses.py` reads the courses, units, marks and test dates.
+2. It gives them to `overview.py`, which has the sums: `countdown()`, `timeline()`, `study_next()` and `progress()`. Like `marks.py`, it knows nothing about the web or the database.
+3. `home.html` draws the result. The drawings are SVG written straight into the page.
+
+### The ideas worth knowing
+
+**Drawing with percentages.** A bar out of 100 needs no drawing library. "Earned 22.5" is a rectangle with `width="22.5%"`, and the browser does the rest at any screen size.
+
+**One colour variable.** `colour()` in `render.py` gives a course a class like `c2`. In `style.css` that class sets `--line`, and everything inside uses `var(--line)`. Dark mode only changes the values at the top.
+
+**Shared pieces.** `parts.html` holds macros, which are functions for templates. The bar is drawn in one place, so three pages cannot disagree.
+
+**Fonts and the login page.** All files need a login, also fonts. So the login page uses the device's own font and carries its styles inside.
+
+### Test yourself
+
+1. A course has 4 credits and 2 of 5 units started. How many credits does it add to the progress?
+2. Why does the progress say 99% and not 100% when one unit of 200 is left?
+3. You add a new course at the top of the semester file. What happens to the colours?

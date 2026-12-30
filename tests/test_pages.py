@@ -179,3 +179,93 @@ def test_the_page_refuses_the_backup_of_another_install(owner, tmp_path, config)
     assert response.status_code == 400
     assert "another install" in words(response) and "restore" in words(response)
     assert backup.second_folder(config) is None
+
+
+# --- The home page at a glance. "Today" is 10 January 2030 in these tests.
+
+def test_home_counts_the_days_to_the_next_test(owner, example):
+    page = words(owner.get("/"))
+    assert "25 days to Test 1" in page and "4 February" in page and "unconfirmed" in page
+
+
+def test_home_without_test_dates_says_so(owner, example, config):
+    with db.open_db(config.db_path) as con:
+        con.execute("DELETE FROM test_window")
+    page = words(owner.get("/"))
+    assert "No test dates yet" in page and "days to" not in page
+
+
+@pytest.mark.parametrize("starts, ends, text", [
+    ("2030-01-11", None, "1 day to Test 1"), ("2030-01-10", "2030-01-12", "Test 1 is on now"),
+    ("2030-01-01", "2030-01-05", "No tests left")])
+def test_home_countdown_wording(owner, example, config, starts, ends, text):
+    with db.open_db(config.db_path) as con:
+        con.execute("DELETE FROM test_window WHERE id = 'ex1-final'")
+        con.execute("UPDATE test_window SET starts_on = ?, ends_on = ?", (starts, ends))
+    assert text in words(owner.get("/"))
+
+
+def test_home_has_one_study_next_action_with_its_reason(owner, example):
+    html = owner.get("/").text
+    assert html.count('class="sign"') == 1
+    sign = re.search(r'<a class="sign" href="([^"]+)".*?</a>', html, re.S)
+    assert sign[1] == "/units/ex1-tea-u1"
+    text = re.sub(r"<[^>]+>|\s+", " ", sign[0])
+    assert "Leaves" in text and "Theory of Tea" in text and "4-credit" in text
+
+
+def test_study_next_moves_on_and_ends(owner, example):
+    owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
+    assert 'class="sign" href="/units/ex1-tea-u2"' in owner.get("/").text
+    owner.post("/units/ex1-tea-u2/started", data={"started": "yes"})
+    page = owner.get("/")
+    assert 'class="sign"' not in page.text and "Every listed unit is started" in words(page)
+
+
+def test_home_shows_progress_and_what_is_not_counted(owner, example):
+    owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
+    page = words(owner.get("/"))
+    assert "50% of the semester started" in page and "1 of 2 units started" in page
+    assert "3 credits have no unit list yet" in page
+
+
+def test_home_shows_marks_per_course(owner, example):
+    assert "No marking scheme yet" in words(owner.get("/"))
+    owner.post("/courses/ex1-tea/scheme/start", data={"kind": "theory", "tests": "2", "maximum": "50"})
+    page = words(owner.get("/"))
+    assert "59 of 75 for O" in page and "Earned 0" in page and "Lost 0" in page
+
+
+def test_course_page_shows_topic_counts_and_marks(owner, example):
+    page = words(owner.get("/courses/ex1-tea"))
+    assert "2 topics" in page and "No topics yet" in page and "No marking scheme yet" in page
+    owner.post("/courses/ex1-tea/scheme/start", data={"kind": "theory", "tests": "2", "maximum": "50"})
+    assert "59 of 75" in words(owner.get("/courses/ex1-tea"))
+
+
+def test_course_page_offers_to_start_only_the_next_unit(owner, example):
+    html = owner.get("/courses/ex1-tea").text
+    assert html.count("Start this unit") == 1 and 'action="/units/ex1-tea-u1/started"' in html
+
+
+def test_marks_page_draws_a_bar_and_the_o_line(owner, example):
+    assert "<svg class=\"bar\"" not in owner.get("/marks").text
+    owner.post("/courses/ex1-tea/scheme/start", data={"kind": "theory", "tests": "2", "maximum": "50"})
+    html = owner.get("/marks").text
+    assert "Earned 0, still reachable 100, lost 0" in html
+    assert "left:91%" in html and "O 91" in html
+
+
+def test_fonts_and_styles_are_ours_and_kept_by_the_browser(owner, visitor):
+    html = owner.get("/").text
+    assert "http://" not in html and "https://" not in html
+    font = re.search(r'href="(/static/[^"]+\.woff2)"', html)[1]
+    response = owner.get(font)
+    assert response.status_code == 200 and "max-age" in response.headers["cache-control"]
+    assert owner.get("/static/style.css").headers["cache-control"] == "no-cache"
+    assert "<script" not in html
+
+
+def test_the_login_page_asks_for_nothing_that_needs_a_login(visitor):
+    html = visitor.get("/login").text
+    assert "/static/" not in html and not re.search(r"url\((?!#)|@import", html)

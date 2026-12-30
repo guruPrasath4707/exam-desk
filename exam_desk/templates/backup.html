@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Backup{% endblock %}
 {% block main %}
+<div class="wrap page">
 <h1>Backup</h1>
 <p>"Back up now" makes one zip with everything: the database, a JSON copy, and all files in <code>sources-private/</code> and <code>data/semesters/</code>. It does not hold <code>.env</code>, so keep your access key somewhere safe.</p>
 <div class="actions">
   <form method="post" action="/backup"><button>Back up now</button></form>
-  <a class="button quiet" href="/backup/export.json">Download JSON</a>
+  <a class="button" href="/backup/export.json">Download JSON</a>
 </div>
 
 <h2>Backups you made</h2>
@@ -16,11 +17,11 @@
   {% endfor %}
 </ul>
 {% else %}
-<p class="missing">None yet.</p>
+<p class="soft">None yet.</p>
 {% endif %}
 
 <h2>Daily backup</h2>
-<p>Made on the first use of each day. {% if daily %}Latest: {{ daily[0].stem }}.{% else %}<span class="missing">None yet.</span>{% endif %}</p>
+<p>Made on the first use of each day. {% if daily %}Latest: {{ daily[0].stem }}.{% else %}<span class="soft">None yet.</span>{% endif %}</p>
 <ul>
   <li><strong>Files:</strong> {{ count(files, "file", "files") }} in a complete copy that never expires.</li>
   <li><strong>Deleted or replaced files:</strong> kept for {{ keep_deleted }} days.</li>
@@ -30,7 +31,7 @@
 <h2>Second copy</h2>
 <form method="post" action="/backup/second" class="stack">
   <label for="folder">Folder off this laptop</label>
-  <p id="folder-help" class="small">Gets the same complete copy. For example a USB drive, or a folder that syncs to your own private storage. Write the full path. Leave it empty to switch this off.</p>
+  <p id="folder-help" class="soft">Gets the same complete copy. For example a USB drive, or a folder that syncs to your own private storage. Write the full path. Leave it empty to switch this off.</p>
   <input id="folder" name="folder" value="{{ folder }}" aria-describedby="folder-help{% if problem %} folder-problem{% endif %}"{% if problem %} aria-invalid="true"{% endif %}>
   {% if problem %}<p id="folder-problem" class="warning" role="alert">{{ problem }}</p>{% endif %}
   <button>Save folder</button>
@@ -40,4 +41,5 @@
 <p>Stop the app, move <code>data/exam_desk.db</code> somewhere safe, then give it a zip or a whole backup folder:</p>
 <pre><code>python -m exam_desk restore path/to/backup</code></pre>
 <p>To get back one file, copy it by hand from <code>data/backups/files/</code>. They are ordinary files.</p>
+</div>
 {% endblock %}

@@ -1,31 +1,55 @@
 {% extends "base.html" %}
+{% from "parts.html" import bar, bar_numbers, top_line, code, credits, confirmed %}
 {% block title %}{{ course.name }}{% endblock %}
 {% block main %}
-<p class="path"><a href="/">{{ course.semester_name }}</a></p>
-<h1>{{ course.name }}</h1>
-<dl class="facts">
-  <div><dt>Code</dt><dd>{% if course.code %}{{ course.code }}{% if not course.code_confirmed %} (unconfirmed){% endif %}{% else %}Not known yet{% endif %}</dd></div>
-  <div><dt>Credits</dt><dd>{{ course.credits if course.credits is not none else "Not known yet" }}</dd></div>
-  <div><dt>Syllabus</dt><dd>{{ course.syllabus_version or "Not known yet" }}</dd></div>
-  <div><dt>Source</dt><dd>{{ course.source or "None given" }}</dd></div>
-</dl>
-<p><a href="/courses/{{ course.id }}/marks">Marks for this course</a></p>
-<h2>Units</h2>
-{% if units %}
-<ul class="ruled">
-  {% for unit in units %}
-  <li>
-    <span class="margin"><span class="visually-hidden">Unit </span>{{ unit.number }}</span>
-    <span class="line">
-      <a href="/units/{{ unit.id }}">{{ unit.title or "Title not known yet" }}</a>
-      <span class="small"><span>{{ "Started" if unit.started else "Not started" }}</span>
-      <span{% if not unit.notes %} class="missing"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span>
-      <span{% if not unit.questions %} class="missing"{% endif %}>{{ count(unit.questions, "question", "questions") }}</span></span>
-    </span>
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<p class="missing">No unit list yet. Add it to the semester file and load the file again.</p>
-{% endif %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <h1>{{ course.name }}</h1>
+  <p>{{ credits(course) }}. {{ code(course) }}. {{ course.semester_name }}.</p>
+</div></section>
+<div class="wrap two">
+  <section>
+    <h2 class="visually-hidden">Units</h2>
+    {% if units %}
+    <ol class="route">
+      {% for unit in units %}
+      <li class="{{ "on" if unit.started }}">
+        <span class="dot"><span class="visually-hidden">Unit </span>{{ unit.number }}</span>
+        <h3><a href="/units/{{ unit.id }}">{{ unit.title or "Title not known yet" }}</a></h3>
+        <p><span>{{ "Started" if unit.started else "Not started" }}</span> <span{% if not unit.topics %} class="soft"{% endif %}>{{ count(unit.topics, "topic", "topics") }}</span></p>
+        <p><span{% if not unit.notes %} class="soft"{% endif %}>{{ count(unit.notes, "note", "notes") }}</span> <span{% if not unit.questions %} class="soft"{% endif %}>{{ count(unit.questions, "question", "questions") }}</span></p>
+        {% if unit.id == upcoming %}
+        <form method="post" action="/units/{{ unit.id }}/started"><button class="yellow" name="started" value="yes">Start this unit</button></form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="empty"><p><strong>No unit list yet.</strong> Add the units to the semester file and load it again. Then this course gets its line.</p></div>
+    {% endif %}
+  </section>
+  <aside class="panel">
+    <h2>Marks</h2>
+    {% if not result %}
+    <p>No marking scheme yet. Add one to see the paper mark you need.</p>
+    <p><a class="button" href="/courses/{{ course.id }}/marks">Start a scheme</a></p>
+    {% else %}
+      {% if result.problem %}<p class="warning">{{ result.problem }}</p>
+      {% else %}
+        {% if result.finished %}<p class="big">{{ result.highest_total | show }} <small>of 100</small></p><p>Grade {{ result.grade or "F" }}</p>
+        {% elif result.target %}
+        <p class="big">{{ result.target[1] }} <small>of {{ result.paper_maximum | show }}</small></p>
+        <p>in the paper for {{ result.target[0] }}, if you score everything still left.{% if result.target[0] != top.letter %} <strong>{{ top.letter }} is not possible.</strong>{% endif %}</p>
+        {% elif result.paper_marks %}<p><strong>No passing grade is possible any more.</strong></p>
+        {% else %}<p class="big">{{ result.highest_total | show }} <small>of 100</small></p><p>is the highest total still possible. This course has no paper.</p>
+        {% endif %}
+        <div class="bars">{{ top_line(top) }}{{ bar(result) }}</div>
+        <p class="numbers">{{ bar_numbers(result) }}</p>
+      {% endif %}
+    <p class="soft">{{ confirmed(course) }}. How the university normalises marks is unpublished.</p>
+    <p><a class="button" href="/courses/{{ course.id }}/marks">Open marks</a></p>
+    {% endif %}
+  </aside>
+</div>
+</div>
 {% endblock %}
