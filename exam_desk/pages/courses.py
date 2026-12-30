@@ -1,11 +1,9 @@
-"""Home, one course, one unit."""
+"""Home and one course."""
 
 import sqlite3
 from datetime import date
-from typing import Annotated, Literal
 
-from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, HTTPException, Request
 
 from .. import db, overview
 from ..render import page
@@ -16,7 +14,8 @@ router = APIRouter()
 UNITS = """
     SELECT unit.*,
         (SELECT count(*) FROM topic WHERE unit_id = unit.id) AS topics,
-        (SELECT count(*) FROM note_point WHERE unit_id = unit.id) AS notes,
+        (SELECT count(*) FROM note_point WHERE unit_id = unit.id AND wrong_reason IS NULL) AS notes,
+        (SELECT count(*) FROM material WHERE unit_id = unit.id AND wrong_reason IS NULL) AS materials,
         (SELECT count(*) FROM question WHERE unit_id = unit.id) AS questions
     FROM unit
 """
@@ -91,25 +90,3 @@ def show_course(request: Request, course_id: str):
     upcoming = next((u["id"] for u in units if not u["started"]), None)
     return page(request, "course.html", course=course, units=units, upcoming=upcoming,
                 result=result, top=top)
-
-
-@router.get("/units/{unit_id}")
-def show_unit(request: Request, unit_id: str):
-    with db.open_db(request.app.state.config.db_path) as con:
-        unit = con.execute(UNITS + " WHERE unit.id = ?", (unit_id,)).fetchone()
-        if unit is None:
-            raise HTTPException(404)
-        course = get_course(con, unit["course_id"])
-        topics = con.execute(
-            "SELECT * FROM topic WHERE unit_id = ? ORDER BY position", (unit_id,)).fetchall()
-    return page(request, "unit.html", unit=unit, course=course, topics=topics)
-
-
-@router.post("/units/{unit_id}/started")
-def switch_started(request: Request, unit_id: str, started: Annotated[Literal["yes", "no"], Form()]):
-    with db.open_db(request.app.state.config.db_path) as con:
-        changed = con.execute(
-            "UPDATE unit SET started = ? WHERE id = ?", (started == "yes", unit_id)).rowcount
-    if not changed:
-        raise HTTPException(404)
-    return RedirectResponse(f"/units/{unit_id}", 303)

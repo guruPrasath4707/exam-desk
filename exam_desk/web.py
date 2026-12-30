@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import auth, db
 from .config import Config
-from .pages import backup, courses, marks
+from .pages import backup, courses, marks, notes, units
 from .render import HERE, make_daily_backup, page
 
 HOSTS = ["localhost", "127.0.0.1", "*.ts.net"]  # this laptop, and its Tailscale name
@@ -43,6 +43,8 @@ def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAP
 
     app.include_router(auth.router)
     app.include_router(courses.router)
+    app.include_router(units.router)
+    app.include_router(notes.router)
     app.include_router(marks.router)
     app.include_router(backup.router)
     app.mount("/static", StaticFiles(directory=HERE / "static"))

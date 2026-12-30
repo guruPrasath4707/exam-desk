@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band, details, status_fields %}
+{% block title %}{{ material.title }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, material.title) }}
+<div class="wrap page">
+<p>{% if material.path %}File: <code>{{ material.path }}</code>. The file itself is never renamed.{% else %}<a href="{{ material.url }}" rel="noreferrer">{{ material.url }}</a>{% endif %}</p>
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+<form method="post" action="/materials/{{ material.id }}">
+  <fieldset><legend>Details</legend>
+    <p class="wide"><label for="title">Title</label><input id="title" name="title" value="{{ typed.title }}"></p>
+    {{ details(topics, typed, "edit") }}
+  </fieldset>
+  <fieldset><legend>Can you trust it?</legend>{{ status_fields(statuses, typed) }}</fieldset>
+  <button>Save</button>
+</form>
+<p><a href="/materials/{{ material.id }}/delete">Delete it</a></p>
+</div>
+</div>
+{% endblock %}

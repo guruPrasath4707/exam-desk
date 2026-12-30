@@ -11,6 +11,8 @@
   <main id="main" class="wrap page login">
     <h1>Exam Desk</h1>
     <form method="post" action="/login" class="stack">
+      {# Password managers save a key only together with a name. #}
+      <input type="text" name="username" value="owner" autocomplete="username" hidden>
       <label for="access_key">Access key</label>
       <input id="access_key" name="access_key" type="password" autocomplete="current-password" required autofocus
         {% if message %}aria-describedby="message" aria-invalid="true"{% endif %}>
