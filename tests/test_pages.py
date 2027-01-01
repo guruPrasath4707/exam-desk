@@ -245,7 +245,6 @@ def test_the_menu_says_where_you_are(owner, example):
 
 def test_courses_page_shows_progress_and_what_is_not_counted(owner, example):
     owner.post("/units/ex1-tea-u1/started", data={"started": "yes"})
-    assert "1 of 2 units started" in words(owner.get("/"))
     page = words(owner.get("/courses"))
     assert "50% of the semester started" in page
     assert "3 credits have no unit list yet" in page
@@ -254,8 +253,9 @@ def test_courses_page_shows_progress_and_what_is_not_counted(owner, example):
 def test_home_shows_marks_per_course(owner, example):
     assert "No marking scheme yet" in words(owner.get("/"))
     owner.post("/courses/ex1-tea/scheme/start", data={"kind": "theory", "tests": "2", "maximum": "50"})
-    page = words(owner.get("/"))
-    assert "59 of 75 for O" in page and "Earned 0" in page and "Lost 0" in page
+    assert "46 of 50 in Unit test 1" in words(owner.get("/"))
+    page = words(owner.get("/marks"))
+    assert "O needs 59 of 75" in page and "Earned 0" in page and "Lost 0" in page
 
 
 def test_course_page_shows_topic_counts_and_marks(owner, example):

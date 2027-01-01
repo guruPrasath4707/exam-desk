@@ -152,6 +152,18 @@ def read_new(con: sqlite3.Connection, unit_id: str, text: str) -> tuple[notes.Su
     return notes.Summary(points, missing, read.problems), skipped
 
 
+def add_points(con: sqlite3.Connection, unit_id: str, read: notes.Summary) -> None:
+    last = con.execute("SELECT coalesce(max(position), 0) FROM note_point WHERE unit_id = ?",
+                       (unit_id,)).fetchone()[0]
+    con.executemany(
+        "INSERT INTO note_point (unit_id, topic_id, kind, position, body, file, page)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [(unit_id, p.topic_id, p.kind, n, p.body, p.file, p.page)
+         for n, p in enumerate(read.points, last + 1)])
+    con.executemany("INSERT INTO missing_item (unit_id, body) VALUES (?, ?)",
+                    [(unit_id, item) for item in read.missing])
+
+
 def import_page(request: Request, unit_id: str, status: int = 200, text: str = "", problems=()):
     with db.open_db(request.app.state.config.db_path) as con:
         unit, course = get_unit(con, unit_id)
@@ -198,15 +210,7 @@ def save_import(request: Request, unit_id: str, text: Text = ""):
         get_unit(con, unit_id)
         read, _ = read_new(con, unit_id, text)
         if not read.problems:
-            last = con.execute("SELECT coalesce(max(position), 0) FROM note_point WHERE unit_id = ?",
-                               (unit_id,)).fetchone()[0]
-            con.executemany(
-                "INSERT INTO note_point (unit_id, topic_id, kind, position, body, file, page)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                [(unit_id, p.topic_id, p.kind, n, p.body, p.file, p.page)
-                 for n, p in enumerate(read.points, last + 1)])
-            con.executemany("INSERT INTO missing_item (unit_id, body) VALUES (?, ?)",
-                            [(unit_id, item) for item in read.missing])
+            add_points(con, unit_id, read)
     if read.problems:
         return import_page(request, unit_id, 400, text, read.problems)
     return RedirectResponse(f"/units/{unit_id}/notes", 303)

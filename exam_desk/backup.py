@@ -32,6 +32,7 @@ KEEP_DAILY = 14  # database copies
 KEEP_DELETED_DAYS = 14
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 INSTALL_FILE = "exam-desk-install.txt"
+DROP = "drop"  # inside sources-private: new files that are not filed yet
 LOCK = threading.RLock()  # one backup at a time
 
 
@@ -168,6 +169,10 @@ def vanished_many(gone: set, backed_up: set) -> bool:
     return len(gone) * 2 > len(backed_up)
 
 
+def stays(paths: set[Path]) -> set[Path]:
+    return {path for path in paths if path.parts[0] != DROP}
+
+
 def copy_files(config: Config, backups: Path, today: date) -> list[str]:
     """Make backups/files/current equal to your files. Return what went wrong.
 
@@ -195,7 +200,8 @@ def copy_files(config: Config, backups: Path, today: date) -> list[str]:
         gone = copied - ours
         kept_here = {path for path in gone if f"{name}/{path.as_posix()}" in kept}
         newly_gone = gone - kept_here
-        if vanished_many(newly_gone, copied - kept_here):
+        # Files leave the drop folder when they are filed, so that is never an accident.
+        if vanished_many(stays(newly_gone), stays(copied - kept_here)):
             kept_here, newly_gone = gone, set()
         # Save the list before anything moves.
         kept = {k for k in kept if not k.startswith(name + "/")} | {

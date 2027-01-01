@@ -168,3 +168,34 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 1. Why must an empty line end a point, instead of allowing it inside one?
 2. An HTML file is only downloaded, never opened in the browser. What could happen otherwise?
 3. You correct a course code in the semester file and rename the folder. What does the app do at the next visit, and why does it not lose the files?
+
+## The sitting and the drop folder
+
+### What happens when you press Start
+
+1. `start()` in `pages/sitting.py` writes a row into `sitting` with the time. Nothing is kept in the browser.
+2. `show_sitting()` works out the step from that row: no `closed_at` means reading, no `compared_at` means recalling.
+3. `move()` fills in the times. `finish()` counts your ticks, and `plan.rate()` turns them into weak, shaky or solid.
+4. The points without a tick go into `missed_point`, and `get_points()` puts them first the next time.
+
+### What happens to a dropped file
+
+1. `library.waiting()` lists the folder. `drop.guess()` looks at the name and returns a unit, a topic and a reason.
+2. You confirm. `file_one()` runs once per file, each in its own transaction, so one problem does not undo the others.
+3. `library.file_away()` moves the file, or refuses if another file has that name.
+
+### The ideas worth knowing
+
+**What is not sent cannot leak.** The recall page could hide the notes with CSS, but they would still be in the page source. The server leaves them out instead. Every answer in this app works like that.
+
+**The state lives in the database.** You can reload, lose the connection or go on with the phone. The page is only a picture of the row.
+
+**A timer without JavaScript.** The bar is a CSS animation as long as the sitting. Its delay is negative, minus the seconds already gone, so after a reload it starts where the clock is.
+
+**A guess says how sure it is.** On a real course list, "queue problems.pdf" was once sent to the topic "Toy problems" of another course, because of one shared word. Now common words do not count, and a guess without a course name is never ticked for you.
+
+### Test yourself
+
+1. You recalled all points but did not solve a question. Which rating do you get, and why not solid?
+2. Two tabs show the same sitting and you save in both. What does the second one answer?
+3. Why does the backup need to know about the drop folder?

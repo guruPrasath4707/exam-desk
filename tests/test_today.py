@@ -36,7 +36,7 @@ def score(owner, config, *scores):
 
 def test_the_plan_names_one_topic_first_and_why(owner, example):
     html = owner.get("/").text
-    assert html.count('class="sign"') == 1 and f'class="sign" href="/topics/{LEAF}"' in html
+    assert html.count('class="go"') == 1 and f'action="/topics/{LEAF}/start"' in html
     page = words(owner.get("/"))
     assert "Practise now: Theory of Tea, unit 1 Kinds of leaf" in page
     assert "Never practised" in page and "Test 1 in 25 days" in page
@@ -58,11 +58,11 @@ def test_wrong_minutes_are_refused(owner, example, config, minutes):
 
 def test_a_rating_moves_the_plan_on(owner, example, config):
     response = rate(owner, LEAF)
-    assert response.status_code == 303 and response.headers["location"] == "/"
+    assert response.status_code == 303 and response.headers["location"] == "/?saved=1"
     assert run(config, "SELECT checked_on, result, minutes FROM topic_check") == [("2030-01-10", "solid", 20)]
     assert run(config, "SELECT started FROM unit WHERE id = 'ex1-tea-u1'") == [(1,)]
     html = owner.get("/").text
-    assert f'class="sign" href="/topics/{DRYING}"' in html
+    assert f'action="/topics/{DRYING}/start"' in html
     page = words(owner.get("/"))
     assert "Done today: 1 topic, 20 minutes" in page and "Kinds of leaf Back on 13 January" in page
 

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "parts.html" import level, file_row %}
+{% from "material_parts.html" import cite %}
+{% block title %}{{ topic.title }}: {{ step }}{% endblock %}
+
+{% macro go(to, text, style="") %}<form method="post" action="/sittings/{{ sitting.id }}/step"><button name="to" value="{{ to }}"{% if style %} class="{{ style }}"{% endif %}>{{ text }}</button></form>{% endmacro %}
+
+{% macro point_text(point) %}
+<div class="prose">{{ point.body | markdown }}</div>
+<p class="about"><span class="soft">{{ cite(point, names) }}</span> <span class="status{% if point.status != "unchecked" %} good{% endif %}">{{ point.status | capitalize }}</span>{% if point.missed %} <strong class="level weak">Missed last time</strong>{% endif %}</p>
+{% endmacro %}
+
+{% block main %}
+<div class="{{ colour(course) }} sit">
+<section class="band"><div class="wrap">
+  <p class="path">{{ course.name }}, unit {{ unit.number }}</p>
+  <h1>{{ topic.title }}</h1>
+  <ol class="walk">{% for name, text in (("read", "Read"), ("recall", "Recall"), ("compare", "Compare")) %}
+    <li{% if name == step %} aria-current="step"{% endif %}><b>{{ loop.index }}</b> {{ text }}</li>{% endfor %}
+  </ol>
+</div>
+<div class="timer" aria-hidden="true"><span style="animation-duration:{{ planned * 60 }}s;animation-delay:-{{ [elapsed, planned * 60] | min }}s"></span></div>
+</section>
+<div class="wrap page">
+<p class="soft">Started at {{ started | clock }}. About {{ planned }} minutes, so until {{ until | clock }}.</p>
+
+{% if step == "read" %}
+<h2>Read it once</h2>
+{% if points %}
+<p>{{ count(number, "point", "points") }} to remember. You will write them down from memory next.</p>
+<ul class="points">{% for point in points %}<li>{{ point_text(point) }}</li>{% endfor %}</ul>
+{% else %}
+<p>You have no notes on this topic, so read it in a file or in your book.</p>
+{% endif %}
+{% if files %}<h3>Your files</h3><ul class="rows">{% for m in files %}{{ file_row(m) }}{% endfor %}</ul>{% endif %}
+<div class="onward">{{ go("recall", "Close it and recall") }}</div>
+
+{% elif step == "recall" %}
+<h2>Everything you know, without looking</h2>
+<form method="post" action="/sittings/{{ sitting.id }}/step" class="recall">
+  <ol class="how">
+    <li><label for="recalled">Write the main idea, the steps and the formulas.</label>{% if number %} Your notes hold {{ count(number, "point", "points") }}.{% endif %}</li>
+    <li>Solve one question on it, from your book or class work.</li>
+  </ol>
+  <textarea id="recalled" name="recalled" rows="9" placeholder="Type here, or use paper and leave this empty.">{{ sitting.recalled }}</textarea>
+  <div class="onward"><button name="to" value="compare">{{ "Show my notes" if number else "Compare" }}</button> <button name="to" value="read" class="plain">{{ "Read it first" if state in ("shaky", "solid") else "Read it again" }}</button></div>
+</form>
+
+{% else %}
+<div class="two compare">
+  <section>
+    <h2>What you wrote</h2>
+    {% if sitting.recalled %}<p class="wrote">{{ sitting.recalled }}</p>{% else %}<p class="soft">Nothing typed. Take your paper.</p>{% endif %}
+    {% if files %}<h3>Your files</h3><ul class="rows">{% for m in files %}{{ file_row(m) }}{% endfor %}</ul>{% endif %}
+  </section>
+  <section>
+  <form method="post" action="/sittings/{{ sitting.id }}/finish">
+    {% if points %}
+    <h2>Tick what you had</h2>
+    <ul class="had">{% for point in points %}
+      <li><input class="tick" type="checkbox" id="had-{{ point.id }}" name="had" value="{{ point.id }}"><div><label for="had-{{ point.id }}"><span class="visually-hidden">I had point {{ loop.index }}</span></label>{{ point_text(point) }}</div></li>{% endfor %}
+      <li><input class="tick" type="checkbox" id="solved" name="solved" value="yes"><div><label for="solved">I solved a question on it without help</label></div></li>
+    </ul>
+    <p class="soft">Everything ticked is solid. Half the points, or the question, is shaky. Less is weak.</p>
+    {% else %}
+    <h2>How did it go?</h2>
+    <p class="soft">Compare with your file or book first.</p>
+    <div class="rate">
+      <button name="result" value="weak"><strong>Weak</strong> I needed the answer</button>
+      <button name="result" value="shaky"><strong>Shaky</strong> Right, but slow or with a slip</button>
+      <button name="result" value="solid"><strong>Solid</strong> Right, without help</button>
+    </div>
+    {% endif %}
+    <p class="took"><label for="minutes">Minutes</label> <input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ minutes }}"> <span class="soft">Timed for you. Change it if you took a break.</span></p>
+    {% if points %}<div class="onward"><button>Save</button></div>{% endif %}
+  </form>
+  </section>
+</div>
+{% endif %}
+<form method="post" action="/sittings/{{ sitting.id }}/stop"><button class="plain">Stop without saving</button></form>
+</div>
+</div>
+{% endblock %}

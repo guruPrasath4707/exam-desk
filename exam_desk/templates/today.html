@@ -40,16 +40,52 @@
 {% endif %}
 {% endmacro %}
 
-{% macro news(semester) %}
-{% for item in semester.news %}
-<li class="{{ colour(item.course) }}"><span class="swatch"></span><div class="grow">
-  <h3><a href="/courses/{{ item.course.id }}/marks">{{ item.course.name }}</a></h3>
-  {% for name in item.ask %}<p><strong>{{ name }} is over.</strong> <a href="/courses/{{ item.course.id }}/marks">Enter your mark</a></p>{% endfor %}
-  {% for review in item.fresh %}<p>{{ review.name }}: {{ review.score | show }} of {{ review.maximum | show }}. The target was {{ review.target }}, {% if review.gap %}so you are {{ (review.target - review.score) | show }} below. This course moves up in your plan{% else %}reached{% endif %}.</p>{% endfor %}
-  {% if not item.possible %}<p><strong>O is not possible.</strong>{% if item.aim %} Best still possible: {{ item.aim.letter }}.{% endif %}</p>{% endif %}
-  {% if item.part and item.target is not none %}<p><strong>Aim for {{ item.target }} of {{ item.part.maximum | show }} in {{ item.part.name }}.</strong>{% if item.possible %} You can still lose {{ item.room | show }} marks in all and get O.{% endif %}</p>{% endif %}
-</div></li>
-{% endfor %}
+{% macro course_tile(course, semester) %}
+{% set row = course.row %}{% set result = course.result %}
+{% set item = semester.news | selectattr("course.id", "equalto", row.id) | first %}
+<li class="{{ colour(row) }}">
+  <h3><a href="/courses/{{ row.id }}">{{ row.name }}</a></h3>
+  <p>{{ credits(row) }}. {{ code(row) }}</p>
+  {% if item %}
+    {% if not item.possible %}<p><strong>O is not possible.</strong>{% if item.aim %} Best still possible: {{ item.aim.letter }}.{% endif %}</p>{% endif %}
+    {% if item.part and item.target is not none %}<p class="need"><span class="visually-hidden">Aim for </span><b>{{ item.target }}</b> of {{ item.part.maximum | show }} in {{ item.part.name }}</p>
+    {% else %}<p class="need">{{ needed(result, semester.top) }}</p>{% endif %}
+    {% for review in item.fresh %}<p>{{ review.name }}: {{ review.score | show }} of {{ review.maximum | show }}. The target was {{ review.target }}, {% if review.gap %}so you are {{ (review.target - review.score) | show }} below. This course moves up in your plan{% else %}reached{% endif %}.</p>{% endfor %}
+    {% if item.possible %}<p>You can still lose {{ item.room | show }} marks in all and get O.</p>{% endif %}
+    {% for name in item.ask %}<p><strong>{{ name }} is over.</strong> <a href="/courses/{{ row.id }}/marks">Enter your mark</a></p>{% endfor %}
+  {% elif not result %}<p class="need">No marking scheme yet</p>
+  {% elif result.problem %}<p class="need">{{ result.problem }}</p>
+  {% else %}<p class="need">{{ needed(result, semester.top) }}</p>{% endif %}
+</li>
+{% endmacro %}
+
+{% macro week(semester) %}
+{# Minutes of the last seven days. The numbers are written out, so the bars only repeat them. #}
+{% set w = semester.week %}
+{% set high = [semester.minutes * 1.25, w.days | map(attribute=1) | max] | max %}
+<section class="week">
+  <div>
+    <h2>Last seven days</h2>
+    <p class="big">{{ w.minutes | hours }}</p>
+    <p>{% if w.minutes_before %}{{ w.minutes_before | hours }} the week before.{% else %}Nothing the week before.{% endif %}</p>
+    <p><strong>{{ w.solid }} solid topic{{ "" if w.solid == 1 else "s" }}</strong>, {{ w.solid_before }} a week ago.</p>
+  </div>
+  <ol class="chart" style="--goal:{{ (semester.minutes * 100 / high) | round(1) }}%">
+    {% for day, minutes in w.days %}<li{% if loop.last %} class="today"{% endif %}><span class="column"><span class="{{ "fill-day" if minutes }}" style="height:{{ (minutes * 100 / high) | round(1) }}%"></span></span><b>{{ minutes }}<span class="visually-hidden"> minutes</span></b> <span>{{ "Today" if loop.last else day.strftime("%a") }}</span></li>{% endfor %}
+  </ol>
+  <p class="soft chart-key">Minutes a day. The dashed line is your {{ semester.minutes }}.</p>
+</section>
+{% endmacro %}
+
+{% macro holds(semester, task) %}
+{# The three steps of the sitting, with what there is for each. #}
+{% set h = semester.holds %}
+{% set first = task.state in ("shaky", "solid") %}
+<ol class="plan-steps">
+  {% if not first %}<li><b>Read</b> {% if h.points %}{{ count(h.points, "note", "notes") }}{% if h.files %}, {% endif %}{% endif %}{% if h.files %}{{ count(h.files, "file", "files") }}{% endif %}{% if not h.points and not h.files %}your book or class notes{% endif %}</li>{% endif %}
+  <li><b>Recall</b> without looking</li>
+  <li><b>Compare</b> {% if h.points %}point by point{% else %}with {{ "your files" if h.files else "your book" }}{% endif %}</li>
+</ol>
 {% endmacro %}
 
 {% macro gauge(semester) %}
@@ -79,6 +115,12 @@
 {% endmacro %}
 
 {% block main %}
+{% if saved %}
+<div class="strip-line" role="status"><div class="wrap"><p><strong>{{ saved.title }}: {{ saved.result }}.</strong> {{ saved.minutes }} minute{{ "" if saved.minutes == 1 else "s" }}.{% if saved.missed %} {{ saved.missed }} missed point{{ " comes" if saved.missed == 1 else "s come" }} first next time.{% endif %}</p><form method="post" action="/checks/{{ saved.id }}/delete"><button class="plain">Take back</button></form></div></div>
+{% endif %}
+{% if running %}
+<div class="strip-line"><div class="wrap"><p><strong>{{ running.title }} is not finished.</strong> You were at: {{ step }}.</p><a class="button" href="/sittings/{{ running.id }}">Go on</a></div></div>
+{% endif %}
 {% for semester in semesters %}
 {% set head = "h1" if loop.first else "h2" %}
 {% set plan = semester.plan %}
@@ -86,12 +128,13 @@
   {% if plan.now %}
   {% set task = plan.now[0] %}
   {% set unit = semester.units[task.topic.unit] %}
-  <div class="now {{ colour(semester.rows[task.course]) }}"><a class="sign" href="/topics/{{ task.topic.id }}">
-    <span class="kicker">{{ verb(task) }} now: {{ semester.rows[task.course].name }}, unit {{ unit.number }}</span>
-    <{{ head }}>{{ task.topic.title }}</{{ head }}>
-    <span class="why">{{ why(task) }}</span>
-    <span class="go">Start, about {{ task.minutes }} minutes</span>
-  </a>{{ gauge(semester) }}{{ corner(semester, plan) }}</div>
+  <div class="now {{ colour(semester.rows[task.course]) }}"><div class="sign">
+    <p class="kicker">{{ verb(task) }} now: {{ semester.rows[task.course].name }}, unit {{ unit.number }}</p>
+    <{{ head }}><a href="/topics/{{ task.topic.id }}">{{ task.topic.title }}</a></{{ head }}>
+    <p class="why">{{ why(task) }}</p>
+    {{ holds(semester, task) }}
+    <form method="post" action="/topics/{{ task.topic.id }}/start"><button class="go">Start, about {{ task.minutes }} minutes</button></form>
+  </div>{{ gauge(semester) }}{{ corner(semester, plan) }}</div>
   {% else %}
   <div class="now idle">
     {% if semester.done %}<{{ head }}>Done for today</{{ head }}><p class="why">{{ "What is left does not fit in your time. It moves to tomorrow." if plan.waiting else "Nothing else is due." }} Go and build something.</p>{{ gauge(semester) }}
@@ -122,11 +165,15 @@
     <form method="post" action="/plan/minutes" class="actions"><span>Time per day:</span>{% for length in lengths %} <button name="minutes" value="{{ length }}"{% if length == semester.minutes %} aria-pressed="true"{% else %} class="outline" aria-pressed="false"{% endif %}>{{ length }} min</button>{% endfor %}</form>
   </div>
   {{ outlook(semester) }}
+  {% if dropped %}<p>{{ count(dropped, "file waits", "files wait") }} in the drop folder. <a href="/add">Say where {{ "it goes" if dropped == 1 else "they go" }}</a></p>{% endif %}
   {% endif %}
 
-  {% if semester.news %}
-  <h2>Is O still possible?</h2>
-  <ul class="rows news">{{ news(semester) }}</ul>
+  {% if semester.courses %}
+  <h2>{{ "Is O still possible?" if semester.news else "Your courses" }}</h2>
+  <ul class="tiles">{% for course in semester.courses %}{{ course_tile(course, semester) }}{% endfor %}</ul>
+  {{ week(semester) }}
+  {% else %}
+  <div class="empty"><p>{{ semester.row.name }} has no courses yet. Add them to its file and load it again.</p></div>
   {% endif %}
 
   {% if plan.waiting or plan.later or plan.skipped or semester.left_out %}
@@ -147,23 +194,6 @@
   {% if semester.coming %}<p><a href="/tests/{{ semester.coming.id }}">Set days and units for {{ semester.coming.name }}</a></p>{% endif %}
   {% endif %}
 
-  {% if semester.courses %}
-  <h2>Your courses</h2>
-  <ul class="tiles">{% for course in semester.courses %}
-    {% set row = course.row %}{% set result = course.result %}
-    <li class="{{ colour(row) }}"><a href="/courses/{{ row.id }}">
-      <span class="h3">{{ row.name }}</span>
-      <span>{{ credits(row) }}. {{ code(row) }}</span>
-      {% if not result %}<span class="need">No marking scheme yet</span>
-      {% elif result.problem %}<span class="need">{{ result.problem }}</span>
-      {% else %}<span class="need">{{ needed(result, semester.top) }}</span>
-      <span>Earned {{ result.earned | show }}. Lost {{ result.lost | show }}</span>{% endif %}
-      <span>{% if course.units %}{{ course.started }} of {{ course.units | length }} units started{% else %}No unit list yet{% endif %}</span>
-    </a></li>
-  {% endfor %}</ul>
-  {% else %}
-  <div class="empty"><p>{{ semester.row.name }} has no courses yet. Add them to its file and load it again.</p></div>
-  {% endif %}
 </div>
 {% else %}
 <div class="wrap page">

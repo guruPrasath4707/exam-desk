@@ -129,6 +129,13 @@ def due(topic: Topic, test: Test) -> date | None:
     return last.day + timedelta(days=min(gap, half))
 
 
+def rate(had: int, points: int, solved: bool) -> str:
+    """The rating after comparing. Knowing the notes is not enough for solid: a question decides."""
+    if had == points and solved:
+        return "solid"
+    return "shaky" if solved or 2 * had >= points else "weak"
+
+
 # --- One course
 
 def next_test(course: Course, today: date) -> Test | None:
@@ -246,3 +253,23 @@ def outlook(courses: list[Course], today: date, minutes: int, done_minutes: int 
             test.name, day, needed, have, math.ceil((needed + done_minutes) / days / 5) * 5,
             needed > have, left_out, any(t.test.covers is None and not t.test.final for t in until)))
     return max(found, key=lambda o: (o.short, o.per_day), default=None)
+
+
+# --- The last seven days
+
+class Week(NamedTuple):
+    days: list[tuple[date, int]]  # each day with its minutes, oldest first
+    minutes: int
+    minutes_before: int  # the seven days before these
+    solid: int  # topics that are solid now
+    solid_before: int  # and seven days ago
+
+
+def week(topics: list[Topic], minutes: dict[date, int], today: date) -> Week:
+    def solid_on(day: date) -> int:
+        seen = [[c for c in t.checks if c.day <= day] for t in topics]
+        return sum(bool(checks) and checks[-1].result == "solid" for checks in seen)
+
+    days = [(day, minutes.get(day, 0)) for day in (today - timedelta(days=n) for n in range(6, -1, -1))]
+    before = sum(minutes.get(today - timedelta(days=n), 0) for n in range(7, 14))
+    return Week(days, sum(m for _, m in days), before, solid_on(today), solid_on(today - timedelta(days=7)))

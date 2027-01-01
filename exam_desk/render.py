@@ -1,7 +1,7 @@
 """Turns templates into pages."""
 
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import Request
@@ -36,6 +36,11 @@ def short_day(day: date) -> str:
     return f"{day.day} {day:%b}"
 
 
+def clock(time: datetime) -> str:
+    """18:05"""
+    return f"{time:%H:%M}"
+
+
 def percent(value) -> str:
     """For places on a drawing, like 22.5%."""
     return f"{float(value):.6g}%"
@@ -58,7 +63,7 @@ def markdown(text: str) -> Markup:
 templates.env.globals.update(count=count, colour=colour)
 templates.env.filters.update(
     long_day=long_day, short_day=short_day, percent=percent, markdown=markdown,
-    hours=hours, round_to_1=round_to_1)
+    hours=hours, round_to_1=round_to_1, clock=clock)
 
 
 def make_daily_backup(app) -> None:

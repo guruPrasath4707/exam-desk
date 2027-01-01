@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import BinaryIO
 from urllib.parse import urlsplit
 
-from .backup import list_files
+from .backup import DROP, list_files
 
 
 class LibraryError(Exception):
@@ -66,15 +66,48 @@ def save(sources: Path, folder: str, name: str, content: BinaryIO) -> str:
     return f"{folder}/{name}"
 
 
+def is_ours(name: str) -> bool:
+    """False for files that programs leave behind."""
+    name = name.lower()
+    return not (name.startswith((".", "~$")) or name.endswith(".part") or name in SYSTEM_FILES)
+
+
+def is_notes_name(name: str) -> bool:
+    return re.fullmatch(r"(summary|formulas).*\.md", name.lower()) is not None
+
+
+def waiting(sources: Path) -> list[str]:
+    """The files in the drop folder, as paths inside it."""
+    return [p.as_posix() for p in sorted(list_files(sources / DROP)) if is_ours(p.name)]
+
+
+def file_away(sources: Path, dropped: str, folder: str) -> str:
+    """Move a file from the drop folder to a unit's folder. Its name stays. Return its new path."""
+    source = find(sources, f"{DROP}/{dropped}")
+    if source is None:
+        raise LibraryError(f"{dropped} is not in the drop folder any more.")
+    check_name(source.name)
+    target = sources / folder / source.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        if not filecmp.cmp(source, target, shallow=False):
+            raise LibraryError(f"A different file called {source.name} is already in {folder}. "
+                               "Nothing was replaced. Rename the new one.")
+        source.unlink()  # the same file is filed already
+    else:
+        os.replace(source, target)
+    return f"{folder}/{source.name}"
+
+
 def look(sources: Path, folder: str, known: set[str]) -> tuple[list[str], list[str]]:
     """What is in a unit's folder: files not listed yet, and texts ready to import."""
     new, texts = [], []
     for path in sorted(list_files(sources / folder)):
         name = path.name.lower()
         full = f"{folder}/{path.as_posix()}"
-        if name.startswith((".", "~$")) or name.endswith(".part") or name in SYSTEM_FILES:
+        if not is_ours(name):
             continue
-        if re.fullmatch(r"(summary|formulas).*\.md", name):
+        if is_notes_name(name):
             texts.append(full)
         elif full not in known:
             new.append(full)

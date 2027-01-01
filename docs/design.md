@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. Next: quick import (one folder, confirm what was read), after Phase 3.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the drop folder and the week were built on 1 January 2027 and wait for the owner to use them. Next: Phase 3, the question bank, which brings questions into the sitting.
 
 ## What it is for
 
@@ -63,6 +63,8 @@ regulation > semester > course > unit > topic
 | question_image | question, side (question or answer), position, file, description |
 | key_point | question, position, text |
 | topic_check | topic, day, result (weak, shaky, solid), minutes |
+| sitting | topic, day, times of the three steps, what was typed, the rating it gave |
+| missed_point | sitting, note point: what was not recalled |
 | attempt | question, times, on paper or typed, text, result (full, partial, failed), why marks were lost |
 | mark_component | course, name, group (internal, paper), weight, maximum, score, date |
 | exam, exam_unit | course and test window, its own day, the units it covers |
@@ -85,7 +87,7 @@ regulation > semester > course > unit > topic
 | Page | Phase | What it does |
 |---|---|---|
 | Login | 0 | One key field |
-| Today | Daily plan | Countdown, the plan with a reason for each topic, time check, targets, what to skip, test dates, a tile per course |
+| Today | Daily plan | Countdown, the plan with a reason for each topic, time check, a tile per course with its next target, the last seven days, what to skip, test dates |
 | Courses | Redesign after 2 | Every unit of every course in one grid, progress by credits, past semesters |
 | Course | 0, redesigned after 2 | Units as steps, what each unit holds, the paper mark needed, marks |
 | Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
@@ -101,7 +103,9 @@ regulation > semester > course > unit > topic
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
 | Mistakes | 4 | Failed and partial attempts with reasons |
-| Topic | Daily plan | How to practise it, its files, the rating, what you rated before |
+| Sitting | 1 January 2027 | Read, recall, compare, for one topic |
+| Add material | 1 January 2027 | The drop folder: what the app read from each file, and where it goes |
+| Topic | Daily plan | Start a sitting, its files, the rating, what you rated before |
 | Test | Daily plan | One test window: the day and units of every course on one page |
 
 A menu entry appears only when its phase is finished.
@@ -126,7 +130,8 @@ Three looks were weighed. The line map worked, but felt bare in use. "Highlighte
 ### Today page rules
 
 - **Countdown:** days to the first day of the next test. On test days it says the test is on. If the last day is not known, it never claims the exams are over.
-- **The plan:** see "Daily plan rules". The first topic is the large field.
+- **The plan:** see "Daily plan rules". The first topic is the large field, with what its sitting holds.
+- **Last seven days:** minutes per day against your own number, and how many topics are solid now and a week ago. No streaks and no points.
 
 ### Courses page rules
 
@@ -170,11 +175,35 @@ Paper mark for A+: 62 out of 75
 - Once the paper is graded, show the total and its grade.
 - Every marks page says that rounding and normalisation are unpublished.
 
+## Sitting rules
+
+Start opens a sitting of three steps: read, recall, compare. Recalling before looking again is the part that makes it stick, so the app does not offer a way past it.
+
+- **Order:** a new or weak topic starts with reading. A shaky or solid one starts with recall, because reading first only feels like knowing.
+- **Hidden:** the recall page holds no notes at all, not even hidden ones. It says how many points there are.
+- **Compare:** you tick each point you had. What you missed comes first the next time.
+- **Rating:** every point and a question solved without help is solid. Half the points, or the question, is shaky. Less is weak. Without the question a topic is never solid, because tests ask for solving.
+- **No notes on the topic:** you compare with your file or book and choose the rating yourself.
+- **Minutes** are timed from Start, and you can correct them. Nothing else has to be typed.
+- An unfinished sitting stays open until the end of its day. Stopping it saves nothing.
+- Taking a rating back removes the sitting and what it missed.
+
+## Drop folder rules
+
+Everything new goes into `sources-private/drop/`, or comes from the phone on the Add page.
+
+- The app reads the file name, the folder names and the headings of a notes text. It cannot look inside a PDF or a photo, and the page says so.
+- It looks for the course (its code, its initials, the word in its id, words of its name), then the unit number, then words of unit and topic titles.
+- Every guess comes with its reason. It is ticked at first only if the name gives the course and nothing disagrees.
+- Nothing moves until you confirm. Names never change, and a different file with the same name is never replaced.
+- A text in the notes format shows how many points it holds, and they are imported when you confirm. With a mistake in it, it stays where it is.
+- Files leaving the drop folder do not count as vanished for the backup.
+
 ## Daily plan rules
 
 Built on 31 December 2026, before the question phases, because it needs only topics. Goal: the best grade in every graded course with as little study time as possible.
 
-**One topic is one sitting.** You practise it, then tap weak, shaky or solid. That tap is the only daily work the app asks for. When attempts on questions land, they feed the same rating.
+**One topic is one sitting** (see "Sitting rules"). Its rating is weak, shaky or solid, and that is all the plan needs. When attempts on questions land, they feed the same rating.
 
 **Order** = marks x weakness x need / turn / days.
 
@@ -315,6 +344,7 @@ exam_desk/
   web.py            builds the app
   marks.py          sums only: no web, no database
   plan.py           the daily plan, sums only: no web, no database
+  drop.py           guesses where a dropped file belongs, same rule
   pages/            one file per area
   templates/
   static/           own CSS and icon, and two fonts with their licences
@@ -338,6 +368,8 @@ Marks and plan sums are separate from the web code so you can read, test and exp
 | 2 | Files need a login; original names are kept; a wrong item is hidden; backups contain files |
 | 3 | Importing the same file twice adds nothing; unit, topic, type, file and page are kept; a missing image is refused; images need a login |
 | 4 | The page before submitting contains neither the answer nor its images, and their addresses are refused; mastery follows the latest attempt |
+| Sitting | The recall page holds no notes; the ticks give the rating; missed points come first; an unfinished one waits; taking back removes it |
+| Drop folder | Nothing moves before confirming; no guess without a reason; nothing is replaced; filing many files is no accident for the backup |
 | Daily plan | Exam today, no exam set, past exam, solid topic; what a test covers; the plan stays inside the minutes; every topic is touched before repeats pile up; targets move after a score; loading a semester file never overwrites a scheme |
 
 ## Changes to existing files in Phase 0

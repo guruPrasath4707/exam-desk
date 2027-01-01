@@ -10,23 +10,35 @@ It runs on your own laptop, and your phone can reach it too. There is no account
 
 <p align="center">
   <img src="docs/images/phone-today.webp" width="23%" alt="Today on a phone">
-  <img src="docs/images/phone-topic.webp" width="23%" alt="A topic with three buttons: weak, shaky, solid">
+  <img src="docs/images/phone-recall.webp" width="23%" alt="The recall step: an empty box, and no notes in sight">
   <img src="docs/images/phone-courses.webp" width="23%" alt="A grid of every unit of every course">
   <img src="docs/images/phone-marks.webp" width="23%" alt="Marks as tanks, with a line where the top grade starts">
 </p>
 
-<p align="center"><sub>Today, one topic, all courses, marks. The semester in these pictures is invented.</sub></p>
+<p align="center"><sub>Today, recalling a topic, all courses, marks. The semester in these pictures is invented.</sub></p>
 
 ## What it does
 
 - **Plans your day.** 30 to 60 minutes, one topic first, and a list of what to skip for now.
-- **Asks for one tap.** Weak, shaky or solid. That decides when a topic comes back.
+- **Runs the sitting.** Read, recall, compare. It hides your notes, times you, and remembers what you missed.
 - **Warns you early.** If the time will not do, it says so while you can still change that, and how many minutes a day would.
 - **Gives every test a target.** After each result the next target moves, and so does the plan.
 - **Shows what you know.** One small bar per topic, for every unit of every course.
-- **Keeps your material together.** Files, links and notes by unit, each with its source and page.
+- **Files your material.** Drop everything into one folder. It reads the names, says where each file goes, and waits for your yes.
 - **Starts a new semester from one file.** No code to change.
 - **Looks after itself.** A backup every day, and a second copy on a USB drive if you want one.
+
+## One sitting
+
+Press Start, and the app takes one topic through three steps.
+
+1. **Read** your notes on it once.
+2. **Recall** them on an empty page. The notes are not hidden there, they are not sent at all.
+3. **Compare** and tick what you had.
+
+<img src="docs/images/compare.webp" alt="The compare step: what you wrote on the left, your notes with a tick box each on the right">
+
+The ticks decide if the topic is weak, shaky or solid, and when it comes back. It only counts as solid if you also solved a question without help. What you missed comes first next time.
 
 ## Why this topic?
 
@@ -73,7 +85,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Python, FastAPI, Jinja2 and SQLite, with plain SQL and plain CSS. No JavaScript: the Content-Security-Policy allows no scripts, so even the folding corner is CSS.
+Python, FastAPI, Jinja2 and SQLite, with plain SQL and plain CSS. No JavaScript: the Content-Security-Policy allows no scripts, so even the timer and the folding corner are CSS.
 
 ## Licence
 

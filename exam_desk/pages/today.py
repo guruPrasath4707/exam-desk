@@ -12,12 +12,13 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import db, marks, plan
+from .. import db, library, marks, plan
 from ..render import page
 from .courses import semester_view
 from .marks import get_grades
 from .sheets import Sheet, get_checks, get_windows, is_test, read_sheet
-from .units import get_materials, get_unit
+from .sitting import get_files, get_points, get_topic, open_sitting, save_check, step_of
+from .units import get_unit
 
 router = APIRouter()
 
@@ -74,6 +75,13 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
     left_out = {key: why_left_out(rows[key], s.plan, today) for key, s in sheets.items()}
     courses = [s.plan for key, s in sheets.items() if not left_out[key]]
 
+    spent: dict[date, int] = {}
+    for row in con.execute(
+            "SELECT checked_on, sum(minutes) AS minutes FROM topic_check JOIN topic ON topic.id = topic_id"
+            " JOIN unit ON unit.id = unit_id JOIN course ON course.id = course_id"
+            " WHERE semester_id = ? GROUP BY checked_on", (semester["id"],)):
+        spent[date.fromisoformat(row["checked_on"])] = row["minutes"]
+
     done, done_minutes = Counter(), 0
     for check in con.execute(
             "SELECT unit.course_id, topic_check.minutes FROM topic_check"
@@ -90,6 +98,7 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
         "plan": plan.make(courses, today, minutes, done_minutes, done),
         "outlook": plan.outlook(courses, today, minutes, done_minutes),
         "tests": {c.id: plan.next_test(c, today) for c in courses},
+        "week": plan.week([t for s in sheets.values() for t in s.plan.topics], spent, today),
         "left_out": {key: reason for key, reason in left_out.items() if reason},
         "done": sum(done.values()), "done_minutes": done_minutes,
         "full": min(100, round(done_minutes * 100 / minutes))}
@@ -97,13 +106,35 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
 
 # --- Today
 
+def what_waits(con: sqlite3.Connection, sources, topic_id: str) -> dict:
+    """What the first sitting of the day can use."""
+    topic = get_topic(con, topic_id)
+    return {"points": len(get_points(con, topic_id)), "files": len(get_files(con, sources, topic))}
+
+
+def just_saved(con: sqlite3.Connection, check_id: int, today: str) -> sqlite3.Row | None:
+    return con.execute(
+        "SELECT topic_check.*, topic.title, (SELECT count(*) FROM missed_point JOIN sitting"
+        " ON sitting.id = sitting_id WHERE check_id = topic_check.id) AS missed"
+        " FROM topic_check JOIN topic ON topic.id = topic_id WHERE topic_check.id = ? AND checked_on = ?",
+        (check_id, today)).fetchone()
+
+
 @router.get("/")
-def show_today(request: Request):
+def show_today(request: Request, saved: int = 0):
     state = request.app.state
+    day, sources = state.today().isoformat(), state.config.sources_dir
     with db.open_db(state.config.db_path) as con:
         rows = con.execute("SELECT * FROM semester WHERE status = 'current' ORDER BY number DESC").fetchall()
         semesters = [today_view(con, row, state.today()) for row in rows]
-    return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60))
+        for view in semesters:
+            if view["plan"].now:
+                view["holds"] = what_waits(con, sources, view["plan"].now[0].topic.id)
+        running = open_sitting(con, day)
+        check = just_saved(con, saved, day)
+    return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60),
+                running=running, step=running and step_of(running), saved=check,
+                dropped=len(library.waiting(sources)))
 
 
 @router.post("/plan/minutes")
@@ -116,13 +147,6 @@ def save_minutes(request: Request, minutes: Annotated[int, Form(ge=20, le=180)])
 
 # --- One topic
 
-def get_topic(con: sqlite3.Connection, topic_id: str) -> sqlite3.Row:
-    topic = con.execute("SELECT * FROM topic WHERE id = ?", (topic_id,)).fetchone()
-    if topic is None:
-        raise HTTPException(404)
-    return topic
-
-
 @router.get("/topics/{topic_id}")
 def show_topic(request: Request, topic_id: str):
     config, today = request.app.state.config, request.app.state.today()
@@ -132,25 +156,21 @@ def show_topic(request: Request, topic_id: str):
         windows = get_windows(con, course["semester_id"])
         sheet = read_sheet(con, course["id"], windows)
         now = plan.state(next(t for t in sheet.plan.topics if t.id == topic_id))
-        files = [m for m in get_materials(con, config.sources_dir, unit["id"])
-                 if m["wrong_reason"] is None and m["topic_id"] in (None, topic_id)]
-        notes = con.execute("SELECT count(*) FROM note_point WHERE topic_id = ? AND wrong_reason IS NULL",
-                            (topic_id,)).fetchone()[0]
+        files = get_files(con, config.sources_dir, topic)
+        points = get_points(con, topic_id)
         checks = get_checks(con, topic_id)
     return page(request, "topic.html", topic=topic, unit=unit, course=course, state=now, files=files,
-                notes=notes, checks=checks, minutes=plan.MINUTES[now], today=today.isoformat())
+                notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=plan.MINUTES[now], today=today.isoformat())
 
 
 @router.post("/topics/{topic_id}/check")
 def rate_topic(request: Request, topic_id: str, minutes: Annotated[int, Form(ge=0, le=600)],
                result: Annotated[Literal["weak", "shaky", "solid"], Form()]):
-    today = request.app.state.today().isoformat()
+    """Without a sitting, for practice you did somewhere else."""
     with db.open_db(request.app.state.config.db_path) as con:
-        topic = get_topic(con, topic_id)
-        con.execute("INSERT INTO topic_check (topic_id, checked_on, result, minutes) VALUES (?, ?, ?, ?)",
-                    (topic_id, today, result, minutes))
-        con.execute("UPDATE unit SET started = 1 WHERE id = ?", (topic["unit_id"],))
-    return RedirectResponse("/", 303)
+        get_topic(con, topic_id)
+        check_id = save_check(con, request, topic_id, result, minutes)
+    return RedirectResponse(f"/?saved={check_id}", 303)
 
 
 @router.post("/checks/{check_id}/delete")

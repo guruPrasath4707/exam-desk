@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Add material{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Add material</h1>
+{% if filed %}<p class="saved" role="status">{{ filed }} file{{ "" if filed == 1 else "s" }} filed.</p>{% endif %}
+{% if problems %}<div class="warning" role="alert"><ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if items %}
+<h2>Is this right?</h2>
+<p>{{ items | length }} file{{ "" if items | length == 1 else "s" }} in the drop folder. Check where each one goes. Nothing moves until you confirm.</p>
+<form method="post" action="/add">
+  <ul class="dropped">{% for item in items %}
+    {% set at = loop.index %}
+    <li>
+      <input class="tick" type="checkbox" id="path-{{ at }}" name="path" value="{{ item.path }}"{% if item.ticked %} checked{% endif %}>
+      <div class="grow">
+        <label for="path-{{ at }}">{{ item.name }}</label>
+        <p class="soft">{{ item.kind }}. {% if item.guess.why %}{{ item.guess.why }}.{% else %}Its name does not say where it belongs.{% endif %}{% if item.topic %} Topic: {{ item.topic }}.{% endif %}</p>
+        {% if item.read and item.read.problems %}<p class="warning">{{ item.read.problems[0] }}. Correct the text, then open this page again.</p>
+        {% elif item.read %}<p><strong>{{ count(item.read.points | length, "new point", "new points") }}</strong>{% if item.read.missing %}, {{ item.read.missing | length }} missing{% endif %}{% if item.skipped %}, {{ item.skipped }} you have already{% endif %}.{% if item.bad %} Formula not readable: <code>{{ item.bad[0] }}</code>{% endif %}</p>
+        {% endif %}
+      </div>
+      <p class="place"><label for="unit-{{ at }}"><span class="visually-hidden">Where {{ item.name }} goes</span></label>
+        <select id="unit-{{ at }}" name="unit-{{ item.path }}"><option value="">Choose a unit</option>{% for course in places if course.units %}<optgroup label="{{ course.name }}">{% for unit in course.units %}<option value="{{ unit.id }}"{% if unit.id == item.unit %} selected{% endif %}>{{ unit.number }}. {{ unit.title or "Title not known yet" }}</option>{% endfor %}</optgroup>{% endfor %}</select></p>
+    </li>{% endfor %}
+  </ul>
+  <p class="from"><label for="source">Where are they from?</label><input id="source" name="source" value="{{ source }}" placeholder="For example: class handout, a senior, my own notes"></p>
+  <div class="onward"><button>File the ticked ones</button></div>
+</form>
+{% else %}
+<div class="empty"><p><strong>The drop folder is empty.</strong> Put anything into <code>sources-private/drop/</code> on your laptop: PDFs, photos, slides, notes. Then open this page and confirm where each file goes.</p></div>
+{% endif %}
+
+<h2>From this device</h2>
+<form method="post" action="/add/files" enctype="multipart/form-data" class="stack">
+  <label for="files">Choose files or photos</label>
+  <input id="files" name="files" type="file" multiple>
+  <button class="outline">Put them in the drop folder</button>
+</form>
+<h2>Names that file themselves</h2>
+<p>The app reads the file name, and the headings of a notes text. It cannot look inside a PDF or a photo.</p>
+<table><thead><tr><th scope="col">Name</th><th scope="col">What it reads</th></tr></thead><tbody>
+{% for course in places[:2] if course.units %}{% set unit = course.units[0] %}<tr><td><code>{{ course.code }} unit {{ unit.number }}.pdf</code></td><td>{{ course.name }}, unit {{ unit.number }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="soft">A folder works too, like <code>drop/{{ places[0].code if places else "EX101" }}/unit 2/photo.jpg</code>.</p>
+</div>
+{% endblock %}

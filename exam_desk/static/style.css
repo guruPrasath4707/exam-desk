@@ -58,6 +58,7 @@ nav { display: flex; gap: .2rem; margin-inline: -.8rem; }
 nav a { padding: .55rem .8rem; font-weight: 600; text-decoration: none; border-radius: 99px; }
 nav a:hover { background: var(--pale); }
 nav a[aria-current] { color: var(--ground); background: var(--ink); }
+footer { display: flex; align-items: center; gap: 1.6rem; }
 footer { margin-top: 3.5rem !important; padding-top: 1rem !important; padding-bottom: 2rem !important; }
 
 /* --- Buttons and forms --- */
@@ -126,45 +127,86 @@ main > .wrap > .warning { margin-bottom: 1rem; }
   @keyframes peel { from { clip-path: polygon(100% 100%, 100% 100%, 100% 100%); } to { clip-path: polygon(100% -100%, 100% 100%, -100% 100%); } }
 }
 .now.idle { min-height: 15rem; padding: 1.6rem 7.5rem 2rem 1.25rem; color: var(--ink); background: var(--pale); }
-.sign { display: flex; flex-direction: column; align-items: flex-start; height: 100%; padding: 1.4rem 1.25rem 1.6rem; text-decoration: none; }
+.sign { display: flex; flex-direction: column; align-items: flex-start; height: 100%; padding: 1.4rem 1.25rem 8.5rem; }
+.sign a { text-decoration: none; } .sign a:hover { text-decoration: underline; }
+.sign :focus-visible { outline-color: var(--on-field); }
 .sign .kicker, .sign h1, .sign h2 { max-width: calc(100% - 6.4rem); }
 .kicker { font-weight: 700; }
 .now h1, .now h2 { margin: .5rem 0 .8rem; font-size: clamp(2.7rem, 6.6vw, 5.6rem); font-weight: 800; line-height: .94; letter-spacing: -.025em; }
 .why { max-width: 34rem; font-size: 1.2rem; line-height: 1.35; }
-.go { margin-top: 1.5rem; padding: .85rem 1.5rem; color: #fff; background: var(--on-field); border-radius: 99px; font-size: 1.12rem; font-weight: 700; }
-.sign:hover .go { text-decoration: underline; }
+.go { padding: .85rem 1.5rem; color: #fff; background: var(--on-field); border-color: var(--on-field); font-size: 1.12rem; font-weight: 700; }
+.sign form { position: relative; z-index: 1; margin-top: 1.4rem; }
+/* What the sitting holds, in order. */
+.plan-steps { display: grid; gap: .3rem; margin-top: 1.3rem; } .plan-steps b { display: inline-block; min-width: 5.4rem; font-weight: 800; }
 .rest { display: grid; }
 .days { display: flex; align-items: center; gap: 1.1rem; padding: 1rem 1.25rem; color: #fff; background: #21133d; line-height: 1.35; }
 .days b { font-size: 4rem; font-weight: 800; line-height: .85; letter-spacing: -.05em; }
 .days strong { font-size: 1.25rem; }
 .then { display: grid; align-content: start; gap: .35rem; padding: 1.25rem; color: var(--on-field); background: var(--field); text-decoration: none; }
 .then .h2 { font-size: 1.75rem; }
-.then:hover .h2, .tiles a:hover .h3 { text-decoration: underline; }
-.sign:focus-visible, .then:focus-visible { outline-color: var(--on-field); outline-offset: -.5rem; }
+.then:hover .h2 { text-decoration: underline; }
+.then:focus-visible { outline-color: var(--on-field); outline-offset: -.5rem; }
 .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; }
 .dates li { padding: .8rem 1rem; background: var(--pale); border-radius: .8rem; }
 .dates strong { display: block; font-size: 1.12rem; }
 .dates .next { color: var(--ground); background: var(--ink); }
 .dates .past { color: var(--soft); background: none; box-shadow: inset 0 0 0 2px var(--rule); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: .6rem; }
-.tiles a { display: flex; flex-direction: column; gap: .15rem; height: 100%; padding: 1.1rem 1.2rem 1.2rem; color: var(--on-field); background: var(--field); border-radius: 1rem; text-decoration: none; line-height: 1.35; }
-.tiles .h3 { font-size: 1.35rem; }
-.need { margin-top: auto; padding-top: .9rem; font-weight: 600; }
+.tiles li { display: flex; flex-direction: column; gap: .35rem; padding: 1.1rem 1.2rem 1.2rem; color: var(--on-field); background: var(--field); border-radius: 1rem; line-height: 1.35; }
+.tiles p { text-wrap: pretty; }
+.tiles h3 { font-size: 1.35rem; } .tiles h3 a { text-decoration: none; } .tiles h3 a:hover { text-decoration: underline; }
+.tiles :focus-visible { outline-color: var(--on-field); }
+.need { padding-top: .5rem; font-weight: 600; }
 .need b, .aim b { font-size: 2.7rem; font-weight: 800; line-height: .95; letter-spacing: -.04em; }
 
 .budget { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 2rem; }
 .budget .actions { align-items: center; gap: .5rem; }
 .outlook > p + p { margin-top: .3rem; }
-.news li { align-items: flex-start; padding: .9rem 0; } .news p { margin-top: .2rem; }
 .skips details { margin-top: 0; } .skips summary { font-size: 1.08rem; }
 .level { display: inline-block; padding: .05rem .6rem; border: 2px solid currentColor; border-radius: 99px; font-size: .9rem; font-weight: 700; line-height: 1.4; }
 .level.weak { color: var(--ground); background: var(--ink); border-color: var(--ink); }
 .level.shaky { border-style: dashed; } .level.new { border-color: transparent; padding-inline: 0; }
 
+/* A line across the page: saved, or not finished. */
+.strip-line { color: #fff; background: #21133d; } .strip-line + .strip-line { border-top: 1px solid #ffffff40; }
+.strip-line .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1.2rem; padding-block: .5rem; }
+.strip-line .button, .strip-line button { color: #fff; } .strip-line .button { border-color: #fff; } .strip-line :focus-visible { outline-color: #fff; }
+
+/* The last seven days. */
+.week { display: grid; gap: .4rem 3rem; margin-top: 2.3rem !important; } .week h2 { margin-top: 0; } .week .big { margin-top: .6rem; }
+.chart { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; text-align: center; line-height: 1.25; }
+.chart .column { position: relative; display: flex; align-items: flex-end; height: 8.5rem; margin-bottom: .4rem; border-bottom: 2px solid var(--ink); }
+.chart .column::before { content: ""; position: absolute; left: -.25rem; right: -.25rem; bottom: var(--goal); border-top: 2px dashed var(--soft); }
+.chart .fill-day { width: 100%; max-width: 3.4rem; margin-inline: auto; background: var(--ink); border-radius: .35rem .35rem 0 0; }
+.chart li > span:last-child { white-space: nowrap; font-size: .94rem; } .chart b { display: block; font-weight: 800; } .chart .today { font-weight: 800; }
+.chart-key { grid-column: -2; }
+
+/* --- A sitting: read, recall, compare --- */
+.walk { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
+.walk li { padding: .35rem 1rem; border: 2px solid var(--on-field); border-radius: 99px; font-weight: 600; } .walk b { font-weight: 800; }
+.walk [aria-current] { color: #fff; background: var(--on-field); }
+.sit .band { position: relative; padding-bottom: 2.3rem; }
+/* Fills while you work. CSS only; it starts where the clock is when the page loads. */
+.timer { position: absolute; inset: auto 0 0; height: .7rem; background: color-mix(in srgb, var(--field) 70%, #fff); }
+.timer span { display: block; height: 100%; background: var(--on-field); transform-origin: left; animation: fill linear both; }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.onward { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.4rem; margin-top: 1.4rem !important; }
+.onward button:not(.plain), .big-go { padding: .85rem 1.5rem; font-size: 1.12rem; font-weight: 700; }
+.recall { max-width: 48rem; } .recall > * + * { margin-top: 1rem; } .recall textarea { font-size: 1.12rem; }
+.wrote { padding: 1rem 1.2rem; white-space: pre-wrap; background: var(--pale); border-radius: 1rem; }
+.had > li, .dropped > li { display: flex; align-items: flex-start; gap: .9rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
+.had label, .dropped label { cursor: pointer; } .had div, .dropped .grow { flex: 1; min-width: 0; }
+/* The notes get the wider side. */
+.compare section h2:first-child { margin-top: 0; }
+.took { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; } .took input { width: 5.5rem; }
+.saved { font-weight: 700; }
+.dropped > li { flex-wrap: wrap; } .dropped .grow { flex: 1 1 14rem; } .dropped .place { flex: 1 1 17rem; max-width: 24rem; } .dropped .grow label { font-size: 1.12rem; }
+.dropped > li:last-child { border-bottom: 1px solid var(--rule); } .from { max-width: 32rem; margin-top: 1.2rem !important; }
+
 /* --- One topic, and what a test covers --- */
 .how { padding-left: 1.4rem; list-style: decimal; font-size: 1.12rem; } .how li + li { margin-top: .5rem; }
 .rate { display: grid; gap: .7rem; } .rate > * + * { margin-top: 0; }
-.rate button { width: 100%; padding-block: .8rem; border-radius: .9rem; text-align: left; font-weight: 400; }
+.rate button { width: 100%; max-width: 26rem; padding-block: .8rem; border-radius: .9rem; text-align: left; font-weight: 400; }
 .rate button strong { display: block; font-size: 1.25rem; font-weight: 800; }
 .rate input { max-width: 8rem; display: block; }
 .cover { display: block; max-width: none; } .cover legend { display: flex; gap: .7rem; align-items: center; color: var(--ink); font-weight: 700; font-size: 1.15rem; }
@@ -207,10 +249,10 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .steps li { display: grid; grid-template-columns: 1fr 9.2rem; gap: .9rem; align-items: center; }
 .steps h2 { font-size: 1.15rem; line-height: 1.15; }
 .steps h2 a { text-decoration: none; } .steps h2 a:hover { text-decoration: underline; }
-.block { padding: .6rem .8rem; border: 3px dashed currentColor; border-radius: .8rem; font-weight: 700; }
-.on .block { color: var(--field); background: var(--on-field); border: 3px solid var(--on-field); }
-.block form { margin-top: .5rem; }
-.block button { width: 100%; padding-inline: .3rem; color: #fff; background: var(--on-field); border-color: var(--on-field); }
+.steps .block { padding: .6rem .8rem; border: 3px dashed currentColor; border-radius: .8rem; font-weight: 700; }
+.steps .on .block { color: var(--field); background: var(--on-field); border: 3px solid var(--on-field); }
+.steps .block form { margin-top: .5rem; }
+.steps .block button { width: 100%; padding-inline: .3rem; color: #fff; background: var(--on-field); border-color: var(--on-field); }
 .holds li { padding: .95rem 0; border-top: 2px solid var(--rule); }
 .holds li:last-child { border-bottom: 2px solid var(--rule); }
 .holds h3 a { text-decoration: none; } .holds h3 a:hover { text-decoration: underline; }
@@ -296,12 +338,13 @@ thead th { font-weight: 400; color: var(--soft); }
 @media (min-width: 56rem) {
   .wrap { padding-inline: 2rem; }
   .page { padding-top: 2.4rem; }
-  .stage { grid-template-columns: 1.75fr 1fr; min-height: 35rem; }
+  .stage { grid-template-columns: 1.75fr 1fr; min-height: 28rem; }
+  .week { grid-template-columns: 1fr 1.75fr; } .week > div { grid-row: span 2; }
   .sign, .now.idle { padding: 2.4rem 2.6rem 2.6rem max(2rem, calc((100vw - 78rem) / 2 + 2rem)); }
   .gauge { top: 2.4rem; right: 2.6rem; width: 8rem; height: 9.5rem; } .gauge b { font-size: 2.5rem; } .gauge small { font-size: .95rem; }
   .sign .kicker, .sign h1, .sign h2 { max-width: calc(100% - 9rem); }
   .back { padding: 2.2rem 2.6rem 2rem max(2rem, calc((100vw - 78rem) / 2 + 2rem)); }
-  .go { margin-top: auto; } .why { margin-bottom: 1.6rem; }
+  .sign form { margin-top: auto; } .plan-steps { margin-bottom: 1.6rem; }
   .rest { grid-template-rows: auto; grid-auto-rows: 1fr; }
   .days { padding: 1.6rem 1.9rem; } .days b { font-size: 5.6rem; }
   .then { padding: 1.6rem 1.9rem; } .then .h2 { font-size: 2rem; }
@@ -310,9 +353,9 @@ thead th { font-weight: 400; color: var(--soft); }
   .lead { grid-template-columns: 1.7fr 1fr; gap: 3rem; }
   .steps { grid-template-columns: repeat(var(--units), 1fr); align-items: end; margin-top: 2.6rem; }
   .steps li { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; }
-  .block { min-height: 6.2rem; border-bottom: 0; border-radius: .9rem .9rem 0 0; }
-  .on .block { min-height: 9rem; border-bottom: 0; font-size: 1.15rem; }
-  .two { grid-template-columns: 7fr 5fr; gap: 4rem; margin-top: 2.4rem; } .two.even { grid-template-columns: 1fr 1fr; }
+  .steps .block { min-height: 6.2rem; border-bottom: 0; border-radius: .9rem .9rem 0 0; }
+  .steps .on .block { min-height: 9rem; border-bottom: 0; font-size: 1.15rem; }
+  .two { grid-template-columns: 7fr 5fr; gap: 4rem; margin-top: 2.4rem; } .two.even { grid-template-columns: 1fr 1fr; } .two.compare { grid-template-columns: 5fr 7fr; margin-top: 1.6rem; }
   .panel { padding: 1.8rem; }
   .tank { height: 21rem; }
 }

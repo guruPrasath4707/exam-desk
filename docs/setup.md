@@ -43,7 +43,9 @@ After changing the semester file, run `load-semester` again. It adds and updates
 
 ## Study material
 
-Put files in `sources-private/<course code>/unit-<n>/`, for example `sources-private/EX101T/unit-1/`. Open the unit in the app and it offers to list them. You can also upload from the phone.
+Put everything new into `sources-private/drop/`. Then open Add in the app: it shows what it read from each file name and where the file would go. Correct what is wrong and confirm. On the phone, upload from the same page.
+
+Names with the course and the unit work best, like `EX101T unit 2.pdf`. The files end up in `sources-private/<course code>/unit-<n>/`, and you can also put them there yourself.
 
 Notes are imported from a text where every point ends in its file and page. The Import page of a unit shows how to write one.
 

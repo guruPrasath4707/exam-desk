@@ -1,7 +1,7 @@
 """Builds the web app from its parts."""
 
 import time
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import auth, db
 from .config import Config
-from .pages import backup, courses, marks, notes, today as today_page, units
+from .pages import backup, courses, drop, marks, notes, sitting, today as today_page, units
 from .render import HERE, make_daily_backup, page
 
 HOSTS = ["localhost", "127.0.0.1", "*.ts.net"]  # this laptop, and its Tailscale name
@@ -25,12 +25,13 @@ def out_of_date(request: Request, error: HTTPException):
     return page(request, "out_of_date.html", 409)
 
 
-def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAPI:
+def create_app(config: Config, today=date.today, clock=time.monotonic, now=datetime.now) -> FastAPI:
     db.migrate(config.db_path, config.backup_dir)
 
     app = FastAPI(openapi_url=None, exception_handlers={404: not_found, 409: out_of_date})
     app.state.config = config
     app.state.today = today
+    app.state.now = now
     app.state.limiter = auth.LoginLimiter(clock)
     app.state.backed_up_on = None
     app.state.daily_backup_problem = None
@@ -43,6 +44,8 @@ def create_app(config: Config, today=date.today, clock=time.monotonic) -> FastAP
 
     app.include_router(auth.router)
     app.include_router(today_page.router)
+    app.include_router(sitting.router)
+    app.include_router(drop.router)
     app.include_router(courses.router)
     app.include_router(units.router)
     app.include_router(notes.router)
