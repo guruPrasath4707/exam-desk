@@ -169,7 +169,7 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 2. An HTML file is only downloaded, never opened in the browser. What could happen otherwise?
 3. You correct a course code in the semester file and rename the folder. What does the app do at the next visit, and why does it not lose the files?
 
-## The sitting and the drop folder
+## The sitting and the inbox
 
 ### What happens when you press Start
 
@@ -178,11 +178,11 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 3. `move()` fills in the times. `finish()` counts your ticks, and `plan.rate()` turns them into weak, shaky or solid.
 4. The points without a tick go into `missed_point`, and `get_points()` puts them first the next time.
 
-### What happens to a dropped file
+### What happens to a new file
 
-1. `library.waiting()` lists the folder. `drop.guess()` looks at the name and returns a unit, a topic and a reason.
+1. `library.waiting()` lists the folder. `inbox.guess()` looks at the name and returns a unit, a topic and a reason.
 2. You confirm. `file_one()` runs once per file, each in its own transaction, so one problem does not undo the others.
-3. `library.file_away()` moves the file, or refuses if another file has that name.
+3. `library.file_away()` copies the file, compares the fingerprints of both, and only then removes the original. It refuses if another file has that name.
 
 ### The ideas worth knowing
 
@@ -198,4 +198,4 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 
 1. You recalled all points but did not solve a question. Which rating do you get, and why not solid?
 2. Two tabs show the same sitting and you save in both. What does the second one answer?
-3. Why does the backup need to know about the drop folder?
+3. Why does the backup need to know about the inbox?

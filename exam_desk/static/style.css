@@ -194,14 +194,14 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .onward button:not(.plain), .big-go { padding: .85rem 1.5rem; font-size: 1.12rem; font-weight: 700; }
 .recall { max-width: 48rem; } .recall > * + * { margin-top: 1rem; } .recall textarea { font-size: 1.12rem; }
 .wrote { padding: 1rem 1.2rem; white-space: pre-wrap; background: var(--pale); border-radius: 1rem; }
-.had > li, .dropped > li { display: flex; align-items: flex-start; gap: .9rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
-.had label, .dropped label { cursor: pointer; } .had div, .dropped .grow { flex: 1; min-width: 0; }
+.had > li, .inbox > li { display: flex; align-items: flex-start; gap: .9rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
+.had label, .inbox label { cursor: pointer; } .had div, .inbox .grow { flex: 1; min-width: 0; }
 /* The notes get the wider side. */
 .compare section h2:first-child { margin-top: 0; }
 .took { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; } .took input { width: 5.5rem; }
 .saved { font-weight: 700; }
-.dropped > li { flex-wrap: wrap; } .dropped .grow { flex: 1 1 14rem; } .dropped .place { flex: 1 1 17rem; max-width: 24rem; } .dropped .grow label { font-size: 1.12rem; }
-.dropped > li:last-child { border-bottom: 1px solid var(--rule); } .from { max-width: 32rem; margin-top: 1.2rem !important; }
+.inbox > li { flex-wrap: wrap; } .inbox .grow { flex: 1 1 14rem; } .inbox .place { display: grid; gap: .4rem; flex: 1 1 17rem; max-width: 24rem; margin: 0; } .inbox .grow label { font-size: 1.12rem; }
+.inbox > li:last-child { border-bottom: 1px solid var(--rule); } .from { max-width: 32rem; margin-top: 1.2rem !important; }
 
 /* --- One topic, and what a test covers --- */
 .how { padding-left: 1.4rem; list-style: decimal; font-size: 1.12rem; } .how li + li { margin-top: .5rem; }

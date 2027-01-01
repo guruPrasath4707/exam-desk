@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the drop folder and the week were built on 1 January 2027 and wait for the owner to use them. Next: Phase 3, the question bank, which brings questions into the sitting.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the inbox and the week were built on 1 January 2027 and wait for the owner to use them. Next: Phase 3, the question bank, which brings questions into the sitting.
 
 ## What it is for
 
@@ -57,7 +57,7 @@ regulation > semester > course > unit > topic
 | unit | id, course, number, title, syllabus text, source, started or not |
 | topic | id, unit, position, title |
 | note_point | unit, topic, kind (summary, formula), text, file, page, status, wrong reason |
-| material | unit, topic, kind (file, link, visual), title, path or address, fingerprint, source, date, campus, faculty, status, wrong reason |
+| material | unit, topic, kind (file, link, visual), sort (question paper, notes, slides, book, syllabus, other), title, path or address, fingerprint, source, date, campus, faculty, status, wrong reason |
 | missing_item | unit, text, done date |
 | question | unit, topic, text, marks, exam (FT-I to FT-IV, semester), type, answer, source, file, page, year, status, wrong flag |
 | question_image | question, side (question or answer), position, file, description |
@@ -104,7 +104,7 @@ regulation > semester > course > unit > topic
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
 | Mistakes | 4 | Failed and partial attempts with reasons |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
-| Add material | 1 January 2027 | The drop folder: what the app read from each file, and where it goes |
+| Add material | 1 January 2027 | The inbox: what the app read from each file, and where it goes |
 | Topic | Daily plan | Start a sitting, its files, the rating, what you rated before |
 | Test | Daily plan | One test window: the day and units of every course on one page |
 
@@ -188,16 +188,17 @@ Start opens a sitting of three steps: read, recall, compare. Recalling before lo
 - An unfinished sitting stays open until the end of its day. Stopping it saves nothing.
 - Taking a rating back removes the sitting and what it missed.
 
-## Drop folder rules
+## Inbox rules
 
-Everything new goes into `sources-private/drop/`, or comes from the phone on the Add page.
+Everything new goes into `sources-private/inbox/`, or comes from the phone on the Add page.
 
 - The app reads the file name, the folder names and the headings of a notes text. It cannot look inside a PDF or a photo, and the page says so.
 - It looks for the course (its code, its initials, the word in its id, words of its name), then the unit number, then words of unit and topic titles.
 - Every guess comes with its reason. It is ticked at first only if the name gives the course and nothing disagrees.
-- Nothing moves until you confirm. Names never change, and a different file with the same name is never replaced.
+- It also suggests what the file is: question paper, notes, slides, book or syllabus. You confirm or correct everything on one page.
+- Nothing moves until you confirm. Then the file is copied, the fingerprint of the copy is checked, and only then the original goes. Names never change, and a different file with the same name is never replaced.
 - A text in the notes format shows how many points it holds, and they are imported when you confirm. With a mistake in it, it stays where it is.
-- Files leaving the drop folder do not count as vanished for the backup.
+- Files leaving the inbox do not count as vanished for the backup.
 
 ## Daily plan rules
 
@@ -344,7 +345,7 @@ exam_desk/
   web.py            builds the app
   marks.py          sums only: no web, no database
   plan.py           the daily plan, sums only: no web, no database
-  drop.py           guesses where a dropped file belongs, same rule
+  inbox.py           guesses where a new file belongs, same rule
   pages/            one file per area
   templates/
   static/           own CSS and icon, and two fonts with their licences
@@ -369,7 +370,7 @@ Marks and plan sums are separate from the web code so you can read, test and exp
 | 3 | Importing the same file twice adds nothing; unit, topic, type, file and page are kept; a missing image is refused; images need a login |
 | 4 | The page before submitting contains neither the answer nor its images, and their addresses are refused; mastery follows the latest attempt |
 | Sitting | The recall page holds no notes; the ticks give the rating; missed points come first; an unfinished one waits; taking back removes it |
-| Drop folder | Nothing moves before confirming; no guess without a reason; nothing is replaced; filing many files is no accident for the backup |
+| Inbox | Nothing moves before confirming; no guess without a reason; nothing is replaced; filing many files is no accident for the backup |
 | Daily plan | Exam today, no exam set, past exam, solid topic; what a test covers; the plan stays inside the minutes; every topic is touched before repeats pile up; targets move after a score; loading a semester file never overwrites a scheme |
 
 ## Changes to existing files in Phase 0

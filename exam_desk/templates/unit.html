@@ -8,7 +8,7 @@
     {% if m.kind != "file" %}<a href="{{ m.url }}" rel="noreferrer">{{ m.title }}</a>
     {% elif m.found %}<a href="/files/{{ m.id }}">{{ m.title }}</a>
     {% else %}{{ m.title }} <strong>File not found</strong>{% endif %}
-    <span class="soft">{{ {"file": "File", "link": "Link", "visual": "Visual"}[m.kind] }}{% if m.topic %}, {{ m.topic }}{% endif %}. From: {{ m.source }}{% if m.faculty %}, {{ m.faculty }}{% endif %}{% if m.campus %}, {{ m.campus }}{% endif %}{% if m.dated_on %}, {{ m.dated_on }}{% else %}, date missing{% endif %}.</span>
+    <span class="soft">{{ sorts[m.sort] if m.sort else {"file": "File", "link": "Link", "visual": "Visual"}[m.kind] }}{% if m.topic %}, {{ m.topic }}{% endif %}. From: {{ m.source }}{% if m.faculty %}, {{ m.faculty }}{% endif %}{% if m.campus %}, {{ m.campus }}{% endif %}{% if m.dated_on %}, {{ m.dated_on }}{% else %}, date missing{% endif %}.</span>
     {% if m.wrong_reason %}<span>Wrong: {{ m.wrong_reason }}</span>{% endif %}
   </span>
   <span class="status{% if m.status != "unchecked" %} good{% endif %}">{{ m.status | capitalize }}</span>

@@ -116,7 +116,7 @@ def unit_page(request: Request, unit_id: str, status: int = 200, problem: str = 
         request, "unit.html", status, unit=unit, course=course, topics=topics, states=states, new=new, texts=texts,
         materials=[m for m in materials if m["wrong_reason"] is None],
         wrong=[m for m in materials if m["wrong_reason"] is not None],
-        facts=facts, items=items, problem=problem)
+        facts=facts, items=items, problem=problem, sorts=library.SORTS)
 
 
 @router.get("/units/{unit_id}")
@@ -311,7 +311,8 @@ def material_page(request: Request, material_id: int, status: int = 200, problem
         unit, course = get_unit(con, material["unit_id"])
         topics = get_topics(con, unit["id"])
     return page(request, "material.html", status, material=material, unit=unit, course=course,
-                topics=topics, statuses=STATUSES, problem=problem, typed=typed or dict(material))
+                topics=topics, statuses=STATUSES, sorts=library.SORTS, problem=problem,
+                typed=typed or dict(material))
 
 
 @router.get("/materials/{material_id}")
@@ -323,8 +324,8 @@ def show_material(request: Request, material_id: int):
 def save_material(
         request: Request, material_id: int, title: Text = "", status: Text = "",
         wrong_reason: Text = "", source: Text = "", dated_on: Text = "", campus: Text = "",
-        faculty: Text = "", topic_id: Text = ""):
-    typed = {"title": title, "status": status, "wrong_reason": wrong_reason, "source": source,
+        faculty: Text = "", topic_id: Text = "", sort: Text = ""):
+    typed = {"sort": sort, "title": title, "sort": sort or None, "status": status, "wrong_reason": wrong_reason, "source": source,
              "dated_on": dated_on, "campus": campus, "faculty": faculty, "topic_id": topic_id}
     problem = ""
     with db.open_db(request.app.state.config.db_path) as con:
@@ -334,8 +335,10 @@ def save_material(
                 raise library.LibraryError("It needs a title.")
             if status not in STATUSES:
                 raise library.LibraryError("Choose a status.")
+            if sort and sort not in library.SORTS:
+                raise library.LibraryError("Choose what it is.")
             values = {**check_details(con, material["unit_id"], typed), "title": title.strip(),
-                      "status": status, "wrong_reason": wrong_reason.strip() or None}
+                      "sort": sort or None, "status": status, "wrong_reason": wrong_reason.strip() or None}
             changes = ", ".join(f"{name} = :{name}" for name in values)
             con.execute(f"UPDATE material SET {changes} WHERE id = :id", {**values, "id": material_id})
         except library.LibraryError as error:

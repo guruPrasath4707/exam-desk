@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import auth, db
 from .config import Config
-from .pages import backup, courses, drop, marks, notes, sitting, today as today_page, units
+from .pages import backup, courses, inbox, marks, notes, sitting, today as today_page, units
 from .render import HERE, make_daily_backup, page
 
 HOSTS = ["localhost", "127.0.0.1", "*.ts.net"]  # this laptop, and its Tailscale name
@@ -45,7 +45,7 @@ def create_app(config: Config, today=date.today, clock=time.monotonic, now=datet
     app.include_router(auth.router)
     app.include_router(today_page.router)
     app.include_router(sitting.router)
-    app.include_router(drop.router)
+    app.include_router(inbox.router)
     app.include_router(courses.router)
     app.include_router(units.router)
     app.include_router(notes.router)

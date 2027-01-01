@@ -10,6 +10,7 @@
 <form method="post" action="/materials/{{ material.id }}">
   <fieldset><legend>Details</legend>
     <p class="wide"><label for="title">Title</label><input id="title" name="title" value="{{ typed.title }}"></p>
+    <p class="wide"><label for="sort">What is it?</label><select id="sort" name="sort"><option value="">Not said</option>{% for key, text in sorts.items() %}<option value="{{ key }}"{% if key == typed.sort %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></p>
     {{ details(topics, typed, "edit") }}
   </fieldset>
   <fieldset><legend>Can you trust it?</legend>{{ status_fields(statuses, typed) }}</fieldset>

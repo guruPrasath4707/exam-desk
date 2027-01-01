@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import BinaryIO
 from urllib.parse import urlsplit
 
-from .backup import DROP, list_files
+from .backup import INBOX, list_files
 
 
 class LibraryError(Exception):
@@ -72,20 +72,28 @@ def is_ours(name: str) -> bool:
     return not (name.startswith((".", "~$")) or name.endswith(".part") or name in SYSTEM_FILES)
 
 
+# What a file can be. The database allows only these.
+SORTS = {"paper": "Question paper", "notes": "Notes", "slides": "Slides", "book": "Book",
+         "syllabus": "Syllabus", "other": "Something else"}
+
+
 def is_notes_name(name: str) -> bool:
     return re.fullmatch(r"(summary|formulas).*\.md", name.lower()) is not None
 
 
 def waiting(sources: Path) -> list[str]:
-    """The files in the drop folder, as paths inside it."""
-    return [p.as_posix() for p in sorted(list_files(sources / DROP)) if is_ours(p.name)]
+    """The files in the inbox, as paths inside it."""
+    return [p.as_posix() for p in sorted(list_files(sources / INBOX)) if is_ours(p.name)]
 
 
-def file_away(sources: Path, dropped: str, folder: str) -> str:
-    """Move a file from the drop folder to a unit's folder. Its name stays. Return its new path."""
-    source = find(sources, f"{DROP}/{dropped}")
+def file_away(sources: Path, name: str, folder: str) -> str:
+    """Copy a file from the inbox to a unit's folder, check the copy, then remove the original.
+
+    Its name stays. Return its new path.
+    """
+    source = find(sources, f"{INBOX}/{name}")
     if source is None:
-        raise LibraryError(f"{dropped} is not in the drop folder any more.")
+        raise LibraryError(f"{name} is not in the inbox any more.")
     check_name(source.name)
     target = sources / folder / source.name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -93,9 +101,16 @@ def file_away(sources: Path, dropped: str, folder: str) -> str:
         if not filecmp.cmp(source, target, shallow=False):
             raise LibraryError(f"A different file called {source.name} is already in {folder}. "
                                "Nothing was replaced. Rename the new one.")
-        source.unlink()  # the same file is filed already
     else:
-        os.replace(source, target)
+        part = target.with_name(target.name + ".part")
+        try:
+            shutil.copy2(source, part)
+            if fingerprint(part) != fingerprint(source):
+                raise LibraryError(f"The copy of {name} came out different, so nothing was filed. Try again.")
+            os.replace(part, target)
+        finally:
+            part.unlink(missing_ok=True)
+    source.unlink()  # only now: a checked copy is in its place
     return f"{folder}/{source.name}"
 
 

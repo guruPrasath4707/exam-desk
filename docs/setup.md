@@ -43,7 +43,7 @@ After changing the semester file, run `load-semester` again. It adds and updates
 
 ## Study material
 
-Put everything new into `sources-private/drop/`. Then open Add in the app: it shows what it read from each file name and where the file would go. Correct what is wrong and confirm. On the phone, upload from the same page.
+Put everything new into `sources-private/inbox/`. Then open Add in the app: it shows what it read from each file name: the course, the unit and what kind of file it is. Correct what is wrong and confirm. On the phone, upload from the same page.
 
 Names with the course and the unit work best, like `EX101T unit 2.pdf`. The files end up in `sources-private/<course code>/unit-<n>/`, and you can also put them there yourself.
 

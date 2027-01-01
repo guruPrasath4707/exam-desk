@@ -1,4 +1,4 @@
-"""Guesses where a dropped file belongs, from its name and its headings.
+"""Guesses where a new file belongs, from its name and its headings.
 
 Sums only: no web, no database, no files. A guess is shown with its reason and
 does nothing until the owner confirms it.
@@ -35,6 +35,18 @@ class Guess(NamedTuple):
     topic: str | None
     why: str  # shown to the owner
     sure: bool = False  # the name gives the course and nothing disagrees, so it is ticked at first
+
+
+# The first one that fits wins: "syllabus notes" is a syllabus, "test 1 slides" are slides.
+SORTS = [("syllabus", r"\bsyllabus\b"), ("slides", r"\b(slides?|pptx?|lecture|lec)\b"),
+         ("paper", r"\b(qps?|questions?|papers?|pyqs?|previous|exam|cla|(ct|ft|cat|test) ?(\d|i+v?)?)\b"),
+         ("book", r"\b(book|textbook|edition)\b"), ("notes", r"\b(notes?|handwritten|summary|handout)\b")]
+
+
+def guess_sort(path: str) -> str:
+    """What kind of file the name says it is. Empty if it does not say."""
+    text = " ".join(words(path))
+    return next((sort for sort, pattern in SORTS if re.search(pattern, text)), "")
 
 
 def words(text: str) -> list[str]:
@@ -92,7 +104,7 @@ def find_by_title(text: str, units: list[Unit]) -> tuple[Unit | None, str | None
 
 
 def guess(path: str, headings: str, courses: list[Course]) -> Guess:
-    """`path` is inside the drop folder, so a folder name helps too. `headings` is for texts."""
+    """`path` is inside the inbox, so a folder name helps too. `headings` is for texts."""
     name = path.rsplit(".", 1)[0]
     course, by = find_course(name, courses)
     text = f"{name} {headings}"

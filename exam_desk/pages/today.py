@@ -134,7 +134,7 @@ def show_today(request: Request, saved: int = 0):
         check = just_saved(con, saved, day)
     return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60),
                 running=running, step=running and step_of(running), saved=check,
-                dropped=len(library.waiting(sources)))
+                in_inbox=len(library.waiting(sources)))
 
 
 @router.post("/plan/minutes")

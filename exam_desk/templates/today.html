@@ -165,7 +165,7 @@
     <form method="post" action="/plan/minutes" class="actions"><span>Time per day:</span>{% for length in lengths %} <button name="minutes" value="{{ length }}"{% if length == semester.minutes %} aria-pressed="true"{% else %} class="outline" aria-pressed="false"{% endif %}>{{ length }} min</button>{% endfor %}</form>
   </div>
   {{ outlook(semester) }}
-  {% if dropped %}<p>{{ count(dropped, "file waits", "files wait") }} in the drop folder. <a href="/add">Say where {{ "it goes" if dropped == 1 else "they go" }}</a></p>{% endif %}
+  {% if in_inbox %}<p>{{ count(in_inbox, "file waits", "files wait") }} in the inbox. <a href="/add">Say where {{ "it goes" if in_inbox == 1 else "they go" }}</a></p>{% endif %}
   {% endif %}
 
   {% if semester.courses %}
