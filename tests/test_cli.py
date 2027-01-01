@@ -66,3 +66,15 @@ def test_start_without_secrets_is_refused(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(cli.uvicorn, "run", lambda *a, **k: pytest.fail("it started"))
     assert cli.main([]) == 1
     assert "EXAM_DESK_ACCESS_KEY" in capsys.readouterr().err
+
+
+def test_a_port_in_use_is_named_before_anything_starts():
+    import socket
+
+    from exam_desk.__main__ import StartError, check_port
+
+    with socket.create_server(("127.0.0.1", 0)) as other:
+        port = other.getsockname()[1]
+        with pytest.raises(StartError, match=f"Port {port} is in use.*--port {port + 1}"):
+            check_port(port)
+    check_port(port)  # free again

@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import socket
 import sys
 from pathlib import Path
 
@@ -18,9 +19,25 @@ def read_config() -> Config:
     return load_config({**dotenv_values(PROJECT / ".env"), **os.environ}, PROJECT)
 
 
+class StartError(Exception):
+    pass
+
+
+def check_port(port: int) -> None:
+    """Otherwise the browser would show the other program, and its key would seem wrong."""
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+    except OSError:
+        return  # nobody answers, so it is free
+    raise StartError(
+        f"Port {port} is in use, probably by another Exam Desk. Stop that one with Ctrl+C in its window, "
+        f"or start this one beside it: python -m exam_desk --port {port + 1}")
+
+
 def start(config: Config, args) -> None:
     from .web import create_app
 
+    check_port(args.port)
     app = create_app(config)
     in_file = dotenv_values(PROJECT / ".env").get("EXAM_DESK_ACCESS_KEY")
     if in_file and in_file.strip() != config.access_key:
@@ -73,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         args.run(read_config(), args)
-    except (ConfigError, SemesterError, db.MigrationError, backup.BackupError) as error:
+    except (ConfigError, SemesterError, db.MigrationError, backup.BackupError,
+            StartError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
