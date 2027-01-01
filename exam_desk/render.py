@@ -1,5 +1,6 @@
 """Turns templates into pages."""
 
+import secrets
 import sqlite3
 from datetime import date, datetime
 from pathlib import Path
@@ -60,7 +61,7 @@ def markdown(text: str) -> Markup:
     return Markup(notes.to_html(text))  # to_html returns only safe HTML
 
 
-templates.env.globals.update(count=count, colour=colour)
+templates.env.globals.update(count=count, colour=colour, new_id=lambda: secrets.token_urlsafe(12))
 templates.env.filters.update(
     long_day=long_day, short_day=short_day, percent=percent, markdown=markdown,
     hours=hours, round_to_1=round_to_1, clock=clock)

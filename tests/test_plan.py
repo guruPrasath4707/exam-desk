@@ -46,7 +46,9 @@ def make(courses, minutes=60, **done):
 @pytest.mark.parametrize("checks, days", [
     ([(0, "weak")], 1), ([(0, "shaky")], 2), ([(0, "solid")], 3),
     ([(-5, "solid"), (0, "solid")], 7), ([(-9, "solid"), (-5, "solid"), (0, "solid")], 14),
-    ([(-9, "solid")] * 6, 21),  # 30 days after the last one
+    ([(-d, "solid") for d in (40, 35, 30, 20, 9)], 21),  # 30 days after the last one
+    ([(0, "solid"), (0, "solid")], 3),  # twice on one day is one step
+    ([(-5, "solid"), (-5, "weak"), (0, "solid")], 3),  # the last one of a day counts
     ([(-9, "solid"), (-5, "weak"), (0, "solid")], 3)])  # a slip starts the count again
 def test_gaps_grow_only_while_it_stays_solid(checks, days):
     assert plan.due(topic("a", "u1", *checks), test_(day=200)) == on(days)

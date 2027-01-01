@@ -107,6 +107,11 @@ def state(topic: Topic) -> str:
     return last.result
 
 
+def by_day(checks: list[Check]) -> list[Check]:
+    """One check per day, the last one. Two ratings on one day are not two steps."""
+    return list({check.day: check for check in checks}.values())
+
+
 def slipped_since(topic: Topic) -> bool:
     return topic.slipped is not None and topic.checks[-1].day <= topic.slipped
 
@@ -118,7 +123,7 @@ def due(topic: Topic, test: Test) -> date | None:
     last = topic.checks[-1]
     if last.result == "solid":
         in_a_row = 0
-        for check in reversed(topic.checks):
+        for check in reversed(by_day(topic.checks)):
             if check.result != "solid":
                 break
             in_a_row += 1
@@ -169,7 +174,7 @@ def make_tasks(course: Course, today: date) -> list[Task]:
         worth = (test.weight or GUESSED_WEIGHT) / len(topics)
         now = state(topic)
         # Each sitting brings less than the one before, so new topics get their turn.
-        turn = 1 + min(len(topic.checks), MOST_SITTINGS)
+        turn = 1 + min(len(by_day(topic.checks)), MOST_SITTINGS)
         tasks.append(Task(
             course.id, topic, now, MINUTES[now], test, worth, test.weight is None,
             WEAKNESS[now], course.need, turn, days_to(test, today)))

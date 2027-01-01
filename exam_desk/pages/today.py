@@ -165,11 +165,12 @@ def show_topic(request: Request, topic_id: str):
 
 @router.post("/topics/{topic_id}/check")
 def rate_topic(request: Request, topic_id: str, minutes: Annotated[int, Form(ge=0, le=600)],
-               result: Annotated[Literal["weak", "shaky", "solid"], Form()]):
+               result: Annotated[Literal["weak", "shaky", "solid"], Form()],
+               form_id: Annotated[str, Form(min_length=8, max_length=64, pattern="^[A-Za-z0-9_-]+$")]):
     """Without a sitting, for practice you did somewhere else."""
     with db.open_db(request.app.state.config.db_path) as con:
         get_topic(con, topic_id)
-        check_id = save_check(con, request, topic_id, result, minutes)
+        check_id = save_check(con, request, topic_id, result, minutes, form_id)
     return RedirectResponse(f"/?saved={check_id}", 303)
 
 

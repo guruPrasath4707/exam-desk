@@ -133,13 +133,16 @@ def finish(request: Request, sitting_id: int, minutes: Annotated[int, Form(ge=0,
            had: Annotated[list[int], Form()] = [], solved: Annotated[bool, Form()] = False):
     """With notes, the ticks give the rating. Without notes you choose it."""
     with db.open_db(request.app.state.config.db_path) as con:
-        sitting = get_running(con, sitting_id)
+        con.execute("BEGIN IMMEDIATE")  # a second tap waits here until the first one is saved
+        sitting = get_row(con, "sitting", sitting_id)
+        if sitting["check_id"] is not None:
+            return RedirectResponse(f"/?saved={sitting['check_id']}", 303)
         points = {p["id"] for p in get_points(con, sitting["topic_id"])}
         if step_of(sitting) != "compare" or not set(had) <= points or (not points and result is None):
             raise HTTPException(409)
         if points:
             result = plan.rate(len(set(had)), len(points), solved)
-        check_id = save_check(con, request, sitting["topic_id"], result, minutes)
+        check_id = save_check(con, request, sitting["topic_id"], result, minutes, f"sitting-{sitting_id}")
         con.execute("UPDATE sitting SET check_id = ? WHERE id = ?", (check_id, sitting_id))
         con.executemany("INSERT INTO missed_point (sitting_id, point_id) VALUES (?, ?)",
                         [(sitting_id, point) for point in sorted(points - set(had))])
@@ -155,8 +158,13 @@ def stop(request: Request, sitting_id: int):
     return RedirectResponse("/", 303)
 
 
-def save_check(con: sqlite3.Connection, request: Request, topic_id: str, result: str, minutes: int) -> int:
+def save_check(con: sqlite3.Connection, request: Request, topic_id: str, result: str, minutes: int,
+               form_id: str) -> int:
+    """The same form sent again corrects its rating instead of adding one."""
     con.execute("UPDATE unit SET started = 1 WHERE id = (SELECT unit_id FROM topic WHERE id = ?)", (topic_id,))
-    return con.execute(
-        "INSERT INTO topic_check (topic_id, checked_on, result, minutes) VALUES (?, ?, ?, ?)",
-        (topic_id, request.app.state.today().isoformat(), result, minutes)).lastrowid
+    con.execute(
+        "INSERT INTO topic_check (topic_id, checked_on, result, minutes, form_id) VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT (form_id) DO UPDATE SET result = excluded.result, minutes = excluded.minutes"
+        " WHERE topic_id = excluded.topic_id",
+        (topic_id, request.app.state.today().isoformat(), result, minutes, form_id))
+    return con.execute("SELECT id FROM topic_check WHERE form_id = ?", (form_id,)).fetchone()["id"]

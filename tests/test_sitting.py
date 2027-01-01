@@ -97,7 +97,7 @@ def test_missed_points_come_first_the_next_time(noted, config):
 
 
 def test_a_known_topic_starts_with_recall(noted):
-    noted.post(f"/topics/{LEAF}/check", data={"result": "solid", "minutes": "5"})
+    noted.post(f"/topics/{LEAF}/check", data={"result": "solid", "minutes": "5", "form_id": "form-abc"})
     assert SECRET not in noted.get(begin(noted)).text
 
 
@@ -122,14 +122,14 @@ def test_without_notes_you_choose_the_rating(desk, config):
     assert run(config, "SELECT result FROM topic_check") == [("shaky",)]
 
 
-def test_it_cannot_be_finished_early_twice_or_with_foreign_points(noted, config):
+def test_it_is_finished_once_and_not_early_or_with_foreign_points(noted, config):
     place = begin(noted)
     done = {"minutes": "5"}
     assert noted.post(f"{place}/finish", data=done).status_code == 409  # still reading
     step(noted, place, "compare")
     assert noted.post(f"{place}/finish", data={**done, "had": ["999"]}).status_code == 409
-    assert noted.post(f"{place}/finish", data=done).status_code == 303
-    assert noted.post(f"{place}/finish", data=done).status_code == 409
+    assert noted.post(f"{place}/finish", data=done).headers["location"] == "/?saved=1"
+    assert noted.post(f"{place}/finish", data=done).headers["location"] == "/?saved=1"  # a double tap
     assert noted.post(f"{place}/step", data={"to": "read"}).status_code == 409
     assert noted.get(place).headers["location"] == f"/topics/{LEAF}"
     assert run(config, "SELECT count(*) FROM topic_check") == [(1,)]

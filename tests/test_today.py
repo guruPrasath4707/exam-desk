@@ -1,5 +1,6 @@
 """The Today page with the daily plan. "Today" is 10 January 2030, the first test starts on 4 February."""
 
+import itertools
 import re
 from datetime import date
 from pathlib import Path
@@ -20,8 +21,13 @@ def run(config, sql, *values):
         return [tuple(r) for r in con.execute(sql, values)]
 
 
-def rate(owner, topic, result="solid", minutes="20"):
-    return owner.post(f"/topics/{topic}/check", data={"result": result, "minutes": minutes})
+FORMS = itertools.count()
+
+
+def rate(owner, topic, result="solid", minutes="20", form=None):
+    """Each call is a new form, unless it is given one."""
+    return owner.post(f"/topics/{topic}/check", data={
+        "result": result, "minutes": minutes, "form_id": form or f"form-{next(FORMS):06}"})
 
 
 def scheme(owner, kind="theory", tests="2"):
@@ -84,8 +90,44 @@ def test_a_wrong_rating_can_be_taken_back(owner, example, config):
 @pytest.mark.parametrize("data", [{"result": "great", "minutes": "10"}, {"result": "solid", "minutes": "x"},
                                   {"result": "solid", "minutes": "9999"}, {}])
 def test_a_wrong_rating_request_saves_nothing(owner, example, config, data):
-    assert owner.post(f"/topics/{LEAF}/check", data=data).status_code == 422
+    assert owner.post(f"/topics/{LEAF}/check", data={"form_id": "form-abc", **data}).status_code == 422
     assert run(config, "SELECT count(*) FROM topic_check") == [(0,)]
+
+
+def test_a_double_tap_saves_one_rating(owner, example, config):
+    form = re.search(r'name="form_id" value="([^"]+)"', owner.get(f"/topics/{LEAF}").text)[1]
+    first, second = rate(owner, LEAF, form=form), rate(owner, LEAF, form=form)
+    assert first.headers["location"] == second.headers["location"] == "/?saved=1"
+    assert run(config, "SELECT result, minutes FROM topic_check") == [("solid", 20)]
+    page = words(owner.get("/"))
+    assert "Done today: 1 topic, 20 minutes" in page and "Back on 13 January" in page
+
+
+def test_the_same_form_with_another_answer_corrects_it(owner, example, config):
+    rate(owner, LEAF, "solid", form="form-abc")
+    rate(owner, LEAF, "weak", form="form-abc")
+    assert run(config, "SELECT result FROM topic_check") == [("weak",)]
+
+
+def test_a_rating_without_a_form_id_is_refused(owner, example, config):
+    response = owner.post(f"/topics/{LEAF}/check", data={"result": "solid", "minutes": "5"})
+    assert response.status_code == 422 and run(config, "SELECT * FROM topic_check") == []
+
+
+def test_two_sittings_on_one_day_are_one_step_but_both_count_as_time(owner, example):
+    rate(owner, LEAF, minutes="10")
+    rate(owner, LEAF, minutes="15")
+    page = words(owner.get("/"))
+    assert "25 minutes" in page and "Kinds of leaf Back on 13 January" in page
+
+
+def test_ratings_of_earlier_days_can_be_taken_back(owner, example, config):
+    with db.open_db(config.db_path) as con:
+        con.execute("INSERT INTO topic_check (topic_id, checked_on, result, minutes)"
+                    " VALUES (?, '2030-01-04', 'solid', 9)", (LEAF,))
+    assert "/checks/1/delete" in owner.get(f"/topics/{LEAF}").text
+    assert owner.post("/checks/1/delete").status_code == 303
+    assert run(config, "SELECT * FROM topic_check") == []
 
 
 def test_unknown_topics_and_tests_are_not_found(owner, example):

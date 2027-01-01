@@ -22,6 +22,7 @@
   </section>
   <aside>
     <form method="post" action="/topics/{{ topic.id }}/check" class="panel rate">
+      <input type="hidden" name="form_id" value="{{ new_id() }}">
       <h2>Practised it elsewhere?</h2>
       <button class="outline" name="result" value="weak"><strong>Weak</strong> I needed the answer</button>
       <button class="outline" name="result" value="shaky"><strong>Shaky</strong> Right, but slow or with a slip</button>
@@ -31,7 +32,7 @@
     {% if checks %}
     <section>
       <h2>So far</h2>
-      <ul class="rows">{% for check in checks | reverse %}<li><span class="grow">{{ check.checked_on | long_day }} <span class="soft">{{ check.minutes }} minutes</span></span> {{ level(check.result) }}{% if check.checked_on == today %}<form method="post" action="/checks/{{ check.id }}/delete"><button class="plain">Take back</button></form>{% endif %}</li>{% endfor %}</ul>
+      <ul class="rows">{% for check in checks | reverse %}<li><span class="grow">{{ check.checked_on | long_day }} <span class="soft">{{ check.minutes }} minutes</span></span> {{ level(check.result) }}<form method="post" action="/checks/{{ check.id }}/delete"><button class="plain">Take back<span class="visually-hidden">: {{ check.checked_on | long_day }}</span></button></form></li>{% endfor %}</ul>
     </section>
     {% endif %}
   </aside>
