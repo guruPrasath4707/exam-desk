@@ -22,6 +22,9 @@ def start(config: Config, args) -> None:
     from .web import create_app
 
     app = create_app(config)
+    in_file = dotenv_values(PROJECT / ".env").get("EXAM_DESK_ACCESS_KEY")
+    if in_file and in_file.strip() != config.access_key:
+        print("Note: the access key comes from an environment variable, not from .env.")
     print(f"Exam Desk is at http://localhost:{args.port}  (Ctrl+C stops it)")
     # Only this laptop can connect. The phone comes in through `tailscale serve`.
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")

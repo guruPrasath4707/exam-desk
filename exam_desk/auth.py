@@ -65,10 +65,24 @@ def from_this_site(request: Request) -> bool:
     return urlsplit(origin).netloc == request.headers.get("host")
 
 
+def right_address(request: Request) -> str:
+    """Where the browser keeps the login: this laptop by name, or the phone's https address."""
+    host = request.headers.get("host", "")
+    if host.endswith(".ts.net"):
+        return f"https://{host}"
+    return f"http://localhost:{urlsplit('//' + host).port or 8000}"
+
+
 async def guard(request: Request, call_next):
     """Runs before every request, so a new page is locked without doing anything."""
     if request.method not in ("GET", "HEAD") and not from_this_site(request):
-        response = PlainTextResponse("This form came from another site.", 403)
+        if request.headers.get("origin") == "null":  # a page shown inside another page sends this
+            message = f"Open Exam Desk in its own tab: {right_address(request)}"
+        else:
+            message = "This form came from another site."
+        response = PlainTextResponse(message, 403)
+        if request.scope["path"] == "/login":
+            response = login_page(request, message, 403)
         # A logged-out visitor gets the same refusal as everywhere else.
         if not request.session.get("owner") and request.scope["path"] != "/login":
             response = refuse(request)
@@ -100,7 +114,13 @@ def login_page(request: Request, message: str = "", status: int = 200, headers=N
 
 
 @router.get("/login", response_class=HTMLResponse)
-def show_login(request: Request):
+def show_login(request: Request, ok: bool = False):
+    if request.session.get("owner"):
+        return RedirectResponse("/", 303)
+    if ok:  # the key was right a moment ago, but the cookie did not come back
+        return login_page(
+            request, "Your key was right, but this browser did not keep the login. Open "
+            f"{right_address(request)} in Chrome, Edge or Firefox, with cookies allowed.")
     return login_page(request)
 
 
@@ -114,13 +134,13 @@ def log_in(request: Request, access_key: Annotated[str, Form()] = ""):
 
     right_key = request.app.state.config.access_key
     # compare_digest takes the same time whether the first or last letter is wrong.
-    if not hmac.compare_digest(access_key.encode(), right_key.encode()):
+    if not hmac.compare_digest(access_key.strip().encode(), right_key.encode()):
         limiter.failed()
         return login_page(request, "That key is not right.", 401)
 
     limiter.succeeded()
     request.session["owner"] = True
-    return RedirectResponse("/", 303)
+    return RedirectResponse("/login?ok=1", 303)  # goes on to Today if the cookie was kept
 
 
 @router.post("/logout")

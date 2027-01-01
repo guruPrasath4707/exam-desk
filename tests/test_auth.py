@@ -66,8 +66,30 @@ def test_the_automatic_api_pages_are_off(owner):
 
 def test_the_right_key_opens_the_app(visitor):
     response = visitor.post("/login", data=LOGIN)
-    assert response.status_code == 303 and response.headers["location"] == "/"
+    assert response.status_code == 303 and response.headers["location"] == "/login?ok=1"
+    assert visitor.get("/login?ok=1").headers["location"] == "/"
     assert visitor.get("/").status_code == 200
+
+
+def test_spaces_around_the_key_do_not_matter(visitor):
+    # The key in .env is trimmed, and a paste often brings a space along.
+    assert visitor.post("/login", data={"access_key": " right-key \n"}).status_code == 303
+
+
+def test_it_says_so_when_the_browser_does_not_keep_the_login(visitor):
+    visitor.post("/login", data=LOGIN)
+    visitor.cookies.clear()
+    page = visitor.get("/login?ok=1", headers={"Host": "127.0.0.1:8123"}).text
+    assert "Your key was right" in page and "http://localhost:8123" in page
+    phone = visitor.get("/login?ok=1", headers={"Host": "desk.tail1234.ts.net"}).text
+    assert "https://desk.tail1234.ts.net" in phone
+    assert "Your key was right" not in visitor.get("/login").text
+
+
+def test_inside_another_page_it_says_where_to_open_it(visitor, owner):
+    for client in (visitor, owner):
+        response = client.post("/login", data=LOGIN, headers={"Origin": "null"})
+        assert response.status_code == 403 and "in its own tab: http://localhost" in response.text
 
 
 @pytest.mark.parametrize("data", [WRONG, {}, {"access_key": ""}, {"access_key": "ключ"}])
