@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band %}
+{% block title %}Delete {{ material.title }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Delete " ~ material.title ~ "?") }}
+<div class="wrap page">
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+{% if material.path %}<p>This deletes the file <code>{{ material.path }}</code> from this laptop. A copy stays in your backups for 14 days, if it was backed up.</p>
+{% else %}<p>This removes the link <code>{{ material.url }}</code>.</p>{% endif %}
+<div class="actions">
+  <form method="post" action="/materials/{{ material.id }}/delete"><button>Delete</button></form>
+  <a class="button" href="/units/{{ unit.id }}">Keep it</a>
+</div>
+</div>
+</div>
+{% endblock %}

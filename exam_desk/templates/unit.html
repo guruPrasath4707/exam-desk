@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Unit {{ unit.number }}, {{ course.name }}{% endblock %}
+
+{% macro material_row(m) %}
+<li>
+  <span class="grow">
+    {% if m.kind != "file" %}<a href="{{ m.url }}" rel="noreferrer">{{ m.title }}</a>
+    {% elif m.found %}<a href="/files/{{ m.id }}">{{ m.title }}</a>
+    {% else %}{{ m.title }} <strong>File not found</strong>{% endif %}
+    <span class="soft">{{ {"file": "File", "link": "Link", "visual": "Visual"}[m.kind] }}{% if m.topic %}, {{ m.topic }}{% endif %}. From: {{ m.source }}{% if m.faculty %}, {{ m.faculty }}{% endif %}{% if m.campus %}, {{ m.campus }}{% endif %}{% if m.dated_on %}, {{ m.dated_on }}{% else %}, date missing{% endif %}.</span>
+    {% if m.wrong_reason %}<span>Wrong: {{ m.wrong_reason }}</span>{% endif %}
+  </span>
+  <span class="status{% if m.status != "unchecked" %} good{% endif %}">{{ m.status | capitalize }}</span>
+  <a href="/materials/{{ m.id }}">Edit<span class="visually-hidden"> {{ m.title }}</span></a>
+</li>
+{% endmacro %}
+
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/courses/{{ course.id }}">{{ course.name }}</a></p>
+  <h1>Unit {{ unit.number }}: {{ unit.title or "title not known yet" }}</h1>
+</div></section>
+<div class="wrap two">
+  <section>
+    <h2>Notes</h2>
+    {% if unit.notes %}
+    <p>{{ count(unit.notes, "note", "notes") }} from your files, each with its page.</p>
+    <p class="actions"><a class="button solid" href="/units/{{ unit.id }}/notes">Read the notes</a> <a class="button" href="/units/{{ unit.id }}/import">Import more</a></p>
+    {% else %}
+    <div class="empty"><p><strong>No notes yet.</strong> A summary is a text where every point names its file and page.{% if texts %} {{ count(texts | length, "text", "texts") }} in this unit's folder can be imported.{% endif %}</p><p><a class="button" href="/units/{{ unit.id }}/import">Import a summary</a></p></div>
+    {% endif %}
+
+    <h2 id="files">Files and links</h2>
+    {% if new %}<p class="warning">{{ count(new | length, "file", "files") }} in this unit's folder {{ "is" if new | length == 1 else "are" }} not listed yet. <a href="/units/{{ unit.id }}/add">Add {{ "it" if new | length == 1 else "them" }}</a></p>{% endif %}
+    {% if materials %}
+    <ul class="rows material">{% for m in materials %}{{ material_row(m) }}{% endfor %}</ul>
+    <p><a class="button" href="/units/{{ unit.id }}/add">Add a file or link</a></p>
+    {% else %}
+    <div class="empty"><p><strong>No files yet.</strong> Slides, handwritten notes, a video or a VisuAlgo page: keep them here with their source.</p><p><a class="button" href="/units/{{ unit.id }}/add">Add a file or link</a></p></div>
+    {% endif %}
+    {% if wrong %}
+    <details><summary>Marked wrong ({{ wrong | length }})</summary><ul class="rows material">{% for m in wrong %}{{ material_row(m) }}{% endfor %}</ul></details>
+    {% endif %}
+
+    <h2>Syllabus</h2>
+    {% if unit.syllabus %}
+    <p>{{ unit.syllabus }}</p>
+    <p class="soft">Source: {{ unit.source or "none given" }}</p>
+    {% else %}
+    <div class="empty"><p>No syllabus text yet.</p></div>
+    {% endif %}
+  </section>
+  <aside>
+    <section class="panel">
+      <h2>{{ "Started" if unit.started else "Not started" }}</h2>
+      <p class="numbers"><span>{{ count(unit.notes, "note", "notes") }}</span> <span>{{ count(unit.questions, "question", "questions") }}</span></p>
+      <form method="post" action="/units/{{ unit.id }}/started">
+        <button class="{{ "outline" if unit.started else "yellow" }}" name="started" value="{{ "no" if unit.started else "yes" }}">{{ "Undo start" if unit.started else "Start this unit" }}</button>
+      </form>
+    </section>
+    <section>
+    <h2>Topics</h2>
+    {% if topics %}
+    <ol class="route small{% if unit.started %} on{% endif %}">
+      {% for topic in topics %}<li><span class="dot" aria-hidden="true"></span>{{ topic.title }}</li>{% endfor %}
+    </ol>
+    {% else %}
+    <div class="empty"><p><strong>No topics yet.</strong> Add them to the semester file and load it again.</p></div>
+    {% endif %}
+    <h2 id="missing">Still missing</h2>
+    {% if facts or items %}
+    <ul class="rows">
+      {% for fact in facts %}<li>{{ fact }}</li>{% endfor %}
+      {% for item in items %}<li><span class="grow">{{ item.body }}</span><form method="post" action="/missing/{{ item.id }}/done"><button class="plain">Done<span class="visually-hidden">: {{ item.body }}</span></button></form></li>{% endfor %}
+    </ul>
+    {% else %}<p>Nothing that the app can see.</p>{% endif %}
+    {% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+    <form method="post" action="/units/{{ unit.id }}/missing" class="stack">
+      <label for="missing-text">Something else is missing</label>
+      <input id="missing-text" name="text"{% if problem %} autofocus{% endif %}>
+      <button class="outline">Add to the list</button>
+    </form>
+    </section>
+  </aside>
+</div>
+</div>
+{% endblock %}

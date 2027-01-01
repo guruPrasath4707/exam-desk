@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - Exam Desk</title>
+  {# The style file needs a login too, so this page carries its own copy. #}
+  <style>{% include "style.css" %}</style>
+</head>
+<body>
+  <main id="main" class="wrap page login">
+    <h1>Exam Desk</h1>
+    <form method="post" action="/login" class="stack">
+      {# Password managers save a key only together with a name. #}
+      <input type="text" name="username" value="owner" autocomplete="username" hidden>
+      <label for="access_key">Access key</label>
+      <input id="access_key" name="access_key" type="password" autocomplete="current-password" required autofocus
+        {% if message %}aria-describedby="message" aria-invalid="true"{% endif %}>
+      {% if message %}<p id="message" class="warning" role="alert">{{ message }}</p>{% endif %}
+      <button>Log in</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band, details %}
+{% block title %}Add files, unit {{ unit.number }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Add files or links") }}
+<div class="wrap page">
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+
+{% if new %}
+<h2>Found in this unit's folder</h2>
+<form method="post" action="/units/{{ unit.id }}/found">
+  <ul class="rows">{% for path, name in new %}<li><input class="tick" type="checkbox" id="path-{{ loop.index }}" name="path" value="{{ path }}" checked><label class="grow" for="path-{{ loop.index }}">{{ name }}</label></li>{% endfor %}</ul>
+  <fieldset><legend>For all ticked files</legend>{{ details(topics, typed, "found") }}</fieldset>
+  <button>Add ticked files</button>
+</form>
+{% endif %}
+
+<h2>Upload files</h2>
+{% if folder %}
+<form method="post" action="/units/{{ unit.id }}/files" enctype="multipart/form-data">
+  <p class="soft">They are stored in <code>sources-private/{{ folder }}/</code> under their own names.</p>
+  <fieldset><legend>Files</legend>
+    <p class="wide"><label for="files">Choose one or more</label><input id="files" name="files" type="file" multiple></p>
+    <p class="wide"><label for="save-as">Another name, only if the name is taken</label><input id="save-as" name="save_as" placeholder="For example: page 2.jpg"></p>
+  </fieldset>
+  <fieldset><legend>About them</legend>{{ details(topics, typed, "upload") }}</fieldset>
+  <button>Upload</button>
+</form>
+{% else %}
+<div class="empty"><p><strong>This course needs a course code first.</strong> Its folder is named after the code. Add the code to the semester file and load it again.</p></div>
+{% endif %}
+
+<h2>Add a link</h2>
+<form method="post" action="/units/{{ unit.id }}/links">
+  <fieldset><legend>The page or video</legend>
+    <p class="wide"><label for="url">Address</label><input id="url" name="url" type="url" value="{{ typed.url }}" placeholder="https://"></p>
+    <p class="wide"><label for="title">Title</label><input id="title" name="title" value="{{ typed.title }}"></p>
+    <p class="wide"><label for="kind">Kind</label><select id="kind" name="kind"><option value="link">Page or video</option><option value="visual"{% if typed.kind == "visual" %} selected{% endif %}>Visual, like VisuAlgo</option></select></p>
+  </fieldset>
+  <fieldset><legend>About it</legend>{{ details(topics, typed, "link") }}</fieldset>
+  <button>Add link</button>
+</form>
+</div>
+</div>
+{% endblock %}

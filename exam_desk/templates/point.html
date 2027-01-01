@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band, topic_field, status_fields %}
+{% block title %}Edit a point{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Edit a point") }}
+<div class="wrap page">
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+<div class="prose panel">{{ point.body | markdown }}</div>
+<form method="post" action="/points/{{ point.id }}">
+  <fieldset><legend>The point</legend>
+    <p class="wide"><label for="body">Text, in Markdown. Maths goes between $ signs</label><textarea id="body" name="body" rows="6">{{ typed.body }}</textarea></p>
+    <p class="wide"><label for="file">File it comes from</label><input id="file" name="file" value="{{ typed.file }}"></p>
+    <p><label for="page">Page</label><input id="page" name="page" value="{{ typed.page }}"></p>
+    {{ topic_field(topics, typed.topic_id, "point") }}
+  </fieldset>
+  <fieldset><legend>Can you trust it?</legend>{{ status_fields(statuses, typed) }}</fieldset>
+  <button>Save</button>
+</form>
+<form method="post" action="/points/{{ point.id }}/delete"><button class="plain">Delete this point</button></form>
+</div>
+</div>
+{% endblock %}

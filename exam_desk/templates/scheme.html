@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Marking scheme, {{ course.name }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/marks">Marks</a> / <a href="/courses/{{ course.id }}/marks">{{ course.name }}</a></p>
+  <h1>Marking scheme</h1>
+</div></section>
+<div class="wrap page">
+<p>The weights must add up to 100. A weight can be a fraction: 50 marks shared by 3 tests is <code>50/3</code> each. To remove a part, clear its name. Save to get more empty rows.</p>
+{% if problems %}
+<div class="warning" role="alert"><p>Nothing was saved:</p><ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>
+{% endif %}
+<form method="post" action="/courses/{{ course.id }}/scheme">
+  {% for row in rows %}
+  <fieldset>
+    <legend>{% if row.id %}Part {{ loop.index }}{% else %}New part{% endif %}</legend>
+    <input type="hidden" name="id" value="{{ row.id }}">
+    <p class="wide"><label for="name-{{ loop.index }}">Name</label><input id="name-{{ loop.index }}" name="name" maxlength="60" value="{{ row.name }}"></p>
+    <p><label for="part-{{ loop.index }}">Kind</label><select id="part-{{ loop.index }}" name="part">
+      <option value="internal"{% if row.part != "paper" %} selected{% endif %}>Internal</option>
+      <option value="paper"{% if row.part == "paper" %} selected{% endif %}>Paper</option></select></p>
+    <p><label for="weight-{{ loop.index }}">Weight</label><input id="weight-{{ loop.index }}" name="weight" value="{{ row.weight }}"></p>
+    <p><label for="maximum-{{ loop.index }}">Out of</label><input id="maximum-{{ loop.index }}" name="maximum" inputmode="decimal" value="{{ row.maximum }}"></p>
+  </fieldset>
+  {% endfor %}
+  <div class="stack">
+    <label for="source">Where did you check this scheme?</label>
+    <p class="soft" id="source-help">For example "Course plan, page 3" or a faculty member. While this is empty, the scheme is marked unconfirmed.</p>
+    <input id="source" name="source" value="{{ source }}" aria-describedby="source-help">
+    <button>Save scheme</button>
+  </div>
+</form>
+</div>
+</div>
+{% endblock %}

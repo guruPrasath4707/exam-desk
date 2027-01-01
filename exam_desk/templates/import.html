@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band %}
+{% block title %}Import notes, unit {{ unit.number }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Import notes") }}
+<div class="wrap page">
+{% if problems %}
+<div class="warning" role="alert"><p>Nothing was saved:</p><ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if texts %}
+<h2>From this unit's folder</h2>
+<ul class="rows">{% for path, name in texts %}<li><span class="grow">{{ name }}</span><form method="post" action="/units/{{ unit.id }}/import/preview"><button class="outline" name="file" value="{{ path }}">Preview<span class="visually-hidden"> {{ name }}</span></button></form></li>{% endfor %}</ul>
+{% endif %}
+<h2>Paste a text</h2>
+<form method="post" action="/units/{{ unit.id }}/import/preview" class="stack broad">
+  <label for="text">The text</label>
+  <textarea id="text" name="text" rows="14"{% if problems %} autofocus{% endif %}>{{ text }}</textarea>
+  <button>Preview</button>
+</form>
+<h2>How to write it</h2>
+<p>An empty line ends a point. Every point ends in its file and page. Everything you import starts as unchecked.</p>
+<pre><code># Summary
+
+## {{ topics[0].title if topics else "Topic title" }}
+The first point, with maths like $\frac{a}{b}$. [notes.pdf p. 12]
+
+The second point. [notes.pdf p. 13-14]
+
+# Formulas
+
+$$E[X] = \sum_x x\,p(x)$$ [notes.pdf p. 15]
+
+# Missing
+- Something you could not find</code></pre>
+<p>{% if folder %}Files in <code>sources-private/{{ folder }}/</code> whose names start with <code>summary</code> or <code>formulas</code> and end in <code>.md</code> appear here by themselves.{% endif %} A line with <code>##</code> and a topic title or id puts the points below it under that topic.</p>
+</div>
+</div>
+{% endblock %}

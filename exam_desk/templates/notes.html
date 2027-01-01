@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band, cite %}
+{% block title %}Notes, unit {{ unit.number }}{% endblock %}
+
+{% macro point_block(point) %}
+<li id="point-{{ point.id }}">
+  <div class="prose">{{ point.body | markdown }}</div>
+  <p class="about"><span class="soft">{{ cite(point, files) }}</span>
+    <span class="status{% if point.status != "unchecked" %} good{% endif %}">{{ point.status | capitalize }}</span>
+    <a href="/points/{{ point.id }}">Edit<span class="visually-hidden"> this point</span></a></p>
+  {% if point.wrong_reason %}<p>Wrong: {{ point.wrong_reason }}</p>
+  {% elif point.status == "unchecked" %}<form method="post" action="/points/{{ point.id }}/check"><button class="outline">Checked, it is right</button></form>{% endif %}
+</li>
+{% endmacro %}
+
+{% macro points_of(kind, title) %}
+{% set found = points | selectattr("kind", "equalto", kind) | list %}
+<h2>{{ title }}</h2>
+{% if found %}
+{% set last = namespace(topic=none) %}
+<ul class="points">{% for point in found %}
+  {% if point.topic and point.topic != last.topic %}<li class="topic"><h3>{{ point.topic }}</h3></li>{% endif %}
+  {% set last.topic = point.topic %}
+  {{ point_block(point) }}
+{% endfor %}</ul>
+{% else %}<p class="soft">{{ "None checked yet." if only_checked else "None yet." }}</p>{% endif %}
+{% endmacro %}
+
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Notes") }}
+<div class="wrap page">
+{% if total %}
+<p>{{ checked }} of {{ total }} checked.{% if checked < total %} Compare each point with its page before you trust it.{% endif %}</p>
+<p class="actions">{% if only_checked %}<a class="button" href="/units/{{ unit.id }}/notes">Show all</a>{% else %}<a class="button" href="/units/{{ unit.id }}/notes?show=checked">Show only checked</a>{% endif %} <a class="button" href="/units/{{ unit.id }}/import">Import more</a></p>
+{{ points_of("summary", "Summary") }}
+{{ points_of("formula", "Formulas") }}
+{% else %}
+<div class="empty"><p><strong>No notes yet.</strong></p><p><a class="button" href="/units/{{ unit.id }}/import">Import a summary</a></p></div>
+{% endif %}
+{% if wrong %}
+<details><summary>Marked wrong ({{ wrong | length }})</summary><ul class="points">{% for point in wrong %}{{ point_block(point) }}{% endfor %}</ul></details>
+{% endif %}
+</div>
+</div>
+{% endblock %}

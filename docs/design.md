@@ -1,0 +1,336 @@
+# Exam Desk design
+
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it.
+
+## What it is for
+
+One place that holds what each exam asks, where that claim came from, whether you answered it unaided, and what it is worth to your grade. It must work for later semesters without code changes, and without AI.
+
+It is not a notes app, a flashcard app or a portal viewer. Notes can stay in Obsidian and loose facts go to Anki.
+
+## Approaches considered
+
+| Way | Good | Bad |
+|---|---|---|
+| **Plain `sqlite3` with SQL files (chosen)** | You already know SQL, every query is visible, few dependencies | A little more typing per page |
+| SQLAlchemy with Alembic | Less SQL, migrations generated for you | Two more systems to learn, and hard to fix alone |
+| Markdown files as the record | Easy to edit anywhere | Weak for attempts, marks and the queue, which are the point |
+
+## How you reach it
+
+The app listens on `127.0.0.1` only. For the phone, `tailscale serve` on the laptop forwards your private Tailscale address to it over HTTPS.
+
+- Nothing else on the college network can reach it.
+- Offline use on the phone (Phase 10) needs HTTPS, so this avoids changing the setup later.
+- Turning on HTTPS puts the laptop's Tailscale machine name in a public certificate log. Give the machine a plain name first. The app itself stays private.
+- The laptop must be awake for the phone to connect, until Phase 10.
+
+## Login
+
+- Everything except the login page needs a login, including files, styles and scripts. The check sits in front of all routes, so a new page is locked by default.
+- FastAPI's automatic `/docs` pages are switched off.
+- After 5 wrong keys, a wait that doubles each time, up to 15 minutes. It is counted for the whole app, because all phone requests arrive through Tailscale.
+- The cookie lasts 14 days, is not readable by scripts, and is not sent from other sites. Forms from other sites are refused.
+
+## Tables
+
+```
+regulation > semester > course > unit > topic
+                          |       |
+                          |       +-- note_point     one point of a summary or formula sheet
+                          |       +-- missing_item   what the unit still lacks
+                          |       +-- material       file or link
+                          |       +-- question --+-- key_point
+                          |                      +-- question_image
+                          |                      +-- attempt
+                          +-- mark_component
+                          +-- exam ---- exam_unit    which units an exam covers
+```
+
+| Table | Main columns |
+|---|---|
+| regulation | id, name |
+| semester | id, regulation, number, dates, status (past, current, archived) |
+| test_window | id, semester, name, first day, last day, source, confirmed or not: when tests are held, for the countdown |
+| semester_result | semester number, SGPA, credits: finished semesters, for the CGPA. Separate, so an old semester needs no course list |
+| course | id, semester, code, name, credits, syllabus version, code confirmed or not, scheme source, classes held, classes attended |
+| unit | id, course, number, title, syllabus text, source, started or not |
+| topic | id, unit, position, title |
+| note_point | unit, topic, kind (summary, formula), text, file, page, status, wrong reason |
+| material | unit, topic, kind (file, link, visual), title, path or address, fingerprint, source, date, campus, faculty, status, wrong reason |
+| missing_item | unit, text, done date |
+| question | unit, topic, text, marks, exam (FT-I to FT-IV, semester), type, answer, source, file, page, year, status, wrong flag |
+| question_image | question, side (question or answer), position, file, description |
+| key_point | question, position, text |
+| attempt | question, times, on paper or typed, text, result (full, partial, failed), why marks were lost |
+| mark_component | course, name, group (internal, paper), weight, maximum, score, date |
+| exam | course, kind, date, date confirmed or not |
+| answer_checklist | mark value, text, source |
+| grade | letter, lowest mark, source |
+| setting | daily minutes, second backup folder |
+
+**Status** is always one of: unchecked, checked by me, confirmed by faculty.
+
+**IDs** are written in the semester file, for example `s4-daa-u2-t03`. They are not built from the course code, so correcting a code breaks nothing.
+
+**Reloading a semester file** adds and updates. If something disappears from the file, the app reports it and keeps the data.
+
+**What owns what:** the file owns courses, units, topics and test dates. The pages own marks, exams, dates and the started switch, so loading the file again never changes them.
+
+**Course codes** come from the official curriculum. They live only in the private semester file, and stay marked unconfirmed until checked in the portal.
+
+## Pages
+
+| Page | Phase | What it does |
+|---|---|---|
+| Login | 0 | One key field |
+| Home | 0, redesigned after 1 | Countdown, one "study this next" action, progress by credits, a card per course; past semesters below |
+| Course | 0, redesigned after 1 | Units as a line of stations with counts of topics, notes and questions; marks beside it |
+| Unit | 0 | Started switch and topics now; summary, material, missing list and questions as phases land |
+| Backup | 0 | Back up now, download JSON, last backup time, second folder |
+| Marks | 1 | All courses with the paper mark for the highest grade still possible; earlier semesters and CGPA |
+| Course marks | 1 | Earned, lost, still reachable, what each grade needs, scores, attendance |
+| Marking scheme | 1 | Parts, weights, maximum marks, and where the scheme was checked |
+| Grades | 1 | Lowest mark for each grade, with its source |
+| Add files and links | 2 | Files found in the unit's folder, uploads, links |
+| File or link | 2 | Details, status, wrong reason, delete after asking |
+| Notes | 2 | Summary and formula sheet, each point with its page; check, correct or mark wrong |
+| Import | 2, 3 | Preview first, then confirm |
+| Question | 3 | Add or edit one question |
+| Attempt | 4 | Question, your attempt, then answer and self-marking |
+| Mistakes | 4 | Failed and partial attempts with reasons |
+| Today | 5 | The queue; becomes the home page |
+| Exams | 5 | Dates, units covered, daily minutes |
+
+A menu entry appears only when its phase is finished.
+
+## Look
+
+A line map. Every course is a line with its own colour, and its units are the stations.
+
+- **Filled station:** started. **Hollow station:** not started. **Dashed line:** no unit list yet.
+- **Yellow** means only one thing: what comes next. On home it is the next test and the "study this next" sign, on a course the next unit.
+- **Marks** are bars out of 100: earned is solid, still reachable (not graded yet) is light, lost is hatched. One line across all bars shows where the top grade starts.
+- **Colours** belong to the course's place in the semester file. Eight are set for light and eight for dark, checked for colour-blind readers and for contrast. A course is always named beside its colour. A ninth course and later ones are grey.
+- **Type** is Archivo, stored in the repo. Headings are wide and heavy, text is normal width.
+- Light and dark follow the device. There is no switch.
+- No JavaScript, no CDN, and the Content-Security-Policy stays as it was.
+
+### Home page rules
+
+- **Countdown:** days to the first day of the next test. On test days it says the test is on. If the last day is not known, it never claims the exams are over.
+- **Study this next:** the first unit not started, in the course with the most credits not started. If two are equal, the earlier course. The card gives the reason. The exam-date queue replaces this rule in Phase 5.
+- **Progress:** each course counts its credits by the share of its units started. Credits without a unit list are left out, and the page says how many. It measures what is started, not what is known.
+
+Today, on a phone:
+
+```
+Today                      60 min planned
+-----------------------------------------
+1  DAA, Unit 2      15 marks    27 min
+   Not attempted. FT-I in 9 days
+   [ Attempt ]
+2  PQT, Unit 1       8 marks    15 min
+   Failed last time. FT-I in 7 days
+   [ Attempt ]
+-----------------------------------------
+Does not fit today: 6 questions, 71 min
+   [ Show them ]
+```
+
+Marks for one course:
+
+```
+Algorithms              scheme UNCONFIRMED
+Earned 18.5   Lost 4   Internals still possible 56/60
+Paper mark for O: 66 out of 75
+  if you score everything still left
+O starts at 91 (regulations, R 8.1)
+How the university normalises marks is
+unpublished, so 91 here may not be an O.
+```
+
+When O is out of reach:
+
+```
+Earned 21   Lost 12   Internals still possible 48/60
+O is not possible.
+Highest grade still possible: A+
+Paper mark for A+: 62 out of 75
+  if you score everything still left
+```
+
+## Marks rules
+
+- Lost = weight x (maximum - score) / maximum, added up over graded components only.
+- Paper mark for a grade = ceil((lowest mark of the grade - (internal weight - lost)) x paper maximum / paper weight), and never below 0.
+- Lowest marks, from regulation R 8.1: O 91, A+ 81, A 71, B+ 61, B 56, C 50. They are stored with their source and can be edited.
+- **Target grade** = the highest grade whose paper mark is not above the paper maximum. The page shows it with its paper mark. If it is not O, the page first says "O is not possible".
+- If even C is out of reach, the page says so and shows no paper mark.
+- Sums use Python's `Fraction`, which stays exact where decimals cannot (50 marks split over 3 tests). Numbers are rounded only for display.
+- A scheme starts from one of three kinds: theory, theory with practical, project. You choose how many unit tests count, because that is not confirmed. They share the CLA-1 weight equally, as the regulations take their average.
+- A weight can be a fraction such as 50/3.
+- If the weights do not add up to 100, the page says so and shows no paper mark.
+- No paper: show the highest total still possible (100 - lost) and the grade it gives.
+- Once the paper is graded, show the total and its grade.
+- Every marks page says that rounding and normalisation are unpublished.
+
+## Queue rules
+
+Order = marks x weakness x need / days, as in the build prompt.
+
+**Need** = paper mark for the target grade / 75, kept between 0.5 and 1. So when O is lost, the queue works towards the best grade still possible. With no paper or an unknown scheme it is 59/75. If no passing grade is possible it is 0.5.
+
+**Units not started are left out,** unless a coming exam covers them. You switch a unit to started on its page.
+
+- A course's final exam (semester exam, or report and viva) covers every unit, so counting it here would switch this rule off all semester. It counts only once the course has no unit test left to come. Unit tests always count for the units they cover.
+- The page says how many questions were left out and from which units. They are never hidden silently.
+
+Other open cases:
+
+| Case | Choice |
+|---|---|
+| "Half the days left" is not whole | Round down, minimum 1 |
+| No exam date at all for a course | Never guess one. List its questions last under "No exam date set", with a link to add it |
+| A course with no semester exam | Its report or viva date is its last exam. After that it leaves the queue |
+| How long a question takes | Marks x 1.8 minutes, from 50 marks in 90 minutes (unconfirmed, editable) |
+
+A submitted attempt that is not marked yet stays at the top until you mark it.
+
+## Maths
+
+Formulas are written in LaTeX between `$` signs. The server turns them into MathML, which browsers show without JavaScript. This replaces the earlier plan to use KaTeX, because KaTeX needs scripts and the Content-Security-Policy allows none.
+
+The converter is not trusted: it copies some text through and silently drops what it does not know. So `notes.py` lets only known maths tags out. A formula that cannot be read completely is shown as typed, marked "Formula not readable", and named in the import preview.
+
+## Images in questions and answers
+
+- Written as `![what it shows](file.png)` in the question or answer text. The file sits in the unit's folder. The description is required, because screen readers use it.
+- PNG, JPEG, WebP and GIF. No SVG, because it can carry scripts.
+- Every image needs a login, like everything else.
+- While you attempt a question, the page holds only the question's images. It says that the answer has images only after you submit.
+- An answer image has its own address under the attempt, `/attempts/<id>/images/<id>`. The server refuses it until that attempt is submitted, so knowing the address does not help.
+- The edit page for a question shows its answer and images, because you are editing them.
+- An import whose image file is missing says so in the preview and does not save that question.
+
+## Files and backup
+
+- All files live in `sources-private/<course code>/unit-<n>/`. The app reads them there and also saves uploads there, under their own names. If a different file with that name exists, it refuses and asks.
+- A fingerprint of each file finds it again if a folder moves, for example after a course code was corrected.
+- PDF, images and plain text open in the browser. Everything else, also web pages and SVG, is only offered as a download, because it could carry scripts.
+- Marking something wrong hides it from the lists and counts, with the reason, until the reason is cleared.
+- Deleting in the app asks once, then deletes the file.
+
+**Backups hold a complete copy of all current files, which never expires.** Only old database copies and deleted files expire.
+
+| Part | What it holds | Kept |
+|---|---|---|
+| `files/current/` | Every file in `sources-private/` and `data/semesters/`, as ordinary files | Always |
+| `files/deleted/<date>/` | Files you deleted or replaced | 14 days |
+| `daily/` | One safe database copy per day | The last 14 |
+| `manual/` | Zips from "Back up now", each with the database, JSON and all files | Until you delete them |
+
+- The daily backup runs on the first use of each day, also if the app was left running.
+- The second folder gets the same parts, and is filled as soon as you set it. If a copy fails, every page shows a warning.
+- If more than half of the backed-up files in `sources-private/` or `data/semesters/` vanish at once, the copies are kept and you are warned. That is more likely an accident than a wish. They are listed in `files/kept.json` and stay kept, however many new files arrive, until you put them back or delete the copies yourself.
+- If a folder cannot be opened, nothing in its copy is changed.
+- Each install has its own id, and writes it into the second folder. A folder that holds another install's backup, or one that does not say whose it is, is refused and left untouched. This is checked at every backup, because another drive can get the same letter. A restored install keeps its id, so it can go on using its folder.
+- A file that cannot be read keeps its old copy.
+- Restore is a command. It takes a whole backup folder, a zip or one database copy. It refuses to write over a database that has data or over a file that differs, and checks this before writing anything.
+- A backup is taken before every migration.
+
+## Import formats
+
+Both are Markdown, previewed before saving. An AI can prepare them ahead of time, but the app never calls one.
+
+- **Notes:** as below. An empty line ends a point, and every point ends in its file and page. If one point has no source, nothing is imported. A line with `##` names the topic, by title or id. Points that are there already are left out, also if capitals or spacing differ. The preview names files that are not in the unit's folder and formulas that cannot be shown.
+
+```
+# Summary
+
+## Drying
+Green tea is not rolled. [handout.pdf p. 12]
+
+# Formulas
+
+$$m = \frac{w}{d}$$ [handout.pdf p. 14-15]
+
+# Missing
+- A past question about drying
+```
+
+  Texts in the unit's folder whose names start with `summary` or `formulas` and end in `.md` are offered by themselves.
+- **Questions:** as below. `unit`, `marks` and the question text are required. Anything else left out is shown as missing, never filled in.
+
+```
+## Question
+unit: ex1-tea-u1
+topic: ex1-tea-u1-t02
+type: problem
+marks: 8
+exam: FT-I
+year: 2030
+source: Class test paper
+file: ct1-2030.pdf
+page: 2
+
+Explain how this rack dries the leaves.
+![Side view of a drying rack with three shelves](rack.png)
+
+### Answer
+Air moves up through each shelf.
+![Arrows showing the air path](rack-answer.png)
+
+### Key points
+- Air enters below
+- Each shelf slows it
+```
+
+`type` is one of: mcq, short, problem, derivation, trace, design. The preview refuses an unknown unit, topic or type, and a topic from another unit.
+
+Answer checklists for 2, 8 and 15 marks start empty. You fill them from faculty advice, with the source.
+
+## Folders
+
+```
+exam_desk/
+  __main__.py       start, load-semester, backup, restore
+  config.py         reads .env, refuses empty secrets
+  db.py             connection and migrations
+  migrations/       0001_foundation.sql, 0002_...
+  auth.py           login, cookie, rate limit
+  semester.py       loads a semester file
+  backup.py
+  render.py         turns templates into pages
+  web.py            builds the app
+  marks.py          sums only: no web, no database
+  revision.py       queue sums only: no web, no database
+  pages/            one file per area
+  templates/
+  static/           own CSS and icon, and two fonts with their licences
+examples/semester-example.yaml     made up
+tests/
+docs/
+data/               ignored by git: database, backups, real semester files
+sources-private/    ignored by git: your files
+```
+
+Marks and queue sums are separate from the web code so you can read, test and explain them alone.
+
+**Libraries:** FastAPI, Uvicorn, Jinja2, python-multipart, itsdangerous (signed cookies), PyYAML, python-dotenv, markdown-it-py with mdit-py-plugins (Markdown), and latex2mathml (maths). Tests use pytest and httpx2. So far no page needs JavaScript, so HTMX is not in the repo yet.
+
+## Tests per phase
+
+| Phase | Must pass |
+|---|---|
+| 0 | Every route and file refuses a logged-out request; a backup restores into an empty database; a file added 40 days ago restores from the main and the second folder; a deleted file goes after 14 days; another install's backup folder is refused and unchanged; files that vanish many at once stay; reloading a semester file changes no IDs; empty secrets stop the start |
+| 1 | Lost 0, 2, 4, 6, 9, 10 give 59, 62, 66, 70, 75, not possible; nothing graded gives 59; lost 10 gives A+ at 59, 19 gives A+ at 75, 20 gives A at 59, 50 gives C at 75, 51 gives no passing grade; a course with no paper shows 100 - lost |
+| 2 | Files need a login; original names are kept; a wrong item is hidden; backups contain files |
+| 3 | Importing the same file twice adds nothing; unit, topic, type, file and page are kept; a missing image is refused; images need a login |
+| 4 | The page before submitting contains neither the answer nor its images, and their addresses are refused; mastery follows the latest attempt |
+| 5 | Exam today, no exam set, past exam, fully mastered question; a unit not started is left out, and comes in when a unit test covers it; need follows the target grade |
+
+## Changes to existing files in Phase 0
+
+- `.env.example`: add `EXAM_DESK_SESSION_SECRET`.
+- `.gitignore`: add SQLite side files (`*.db-*`) and backup zips.

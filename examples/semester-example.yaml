@@ -1,0 +1,64 @@
+# A made-up semester. Copy this to data/semesters/ and fill in your own courses.
+#
+# Rules
+# - Every id must be unique and must never change. Titles, codes and numbers may change.
+# - Leave a value empty if you do not know it. The app shows it as missing.
+# - Do not build an id from a course code: codes get corrected, ids stay.
+
+regulation:
+  id: example-reg
+  name: Example Regulations
+
+semester:
+  id: ex1
+  number: 1
+  name: Example Semester
+  starts: 2030-01-07
+  ends:
+  status: current        # current, past or archived
+
+# Tests and exams, for the countdown on the home page. Leave the list out if you
+# do not know the dates. Leave "ends" empty if only the first day is known.
+test_windows:
+  - id: ex1-test1
+    name: Test 1
+    starts: 2030-02-04
+    ends: 2030-02-08
+    source: Made up for this example
+    confirmed: no
+  - id: ex1-final
+    name: Final exams
+    starts: 2030-05-06
+    ends:
+    source: Made up for this example
+    confirmed: no
+
+courses:
+  - id: ex1-tea
+    code: EX101T
+    code_confirmed: no
+    name: Theory of Tea
+    credits: 4
+    syllabus_version: "2030"
+    source: Made up for this example
+    units:
+      - id: ex1-tea-u1
+        number: 1
+        title: Leaves
+        source: Made up for this example
+        syllabus: Green, black and white tea. Drying and rolling.
+        topics:
+          - id: ex1-tea-u1-t01
+            title: Kinds of leaf
+          - id: ex1-tea-u1-t02
+            title: Drying
+      - id: ex1-tea-u2
+        number: 2
+        title: Water
+        topics: []
+
+  - id: ex1-elective
+    code:
+    name: Elective
+    credits: 3
+    units: []

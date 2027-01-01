@@ -1,0 +1,37 @@
+{# Pieces for files, links and notes. #}
+
+{% macro unit_band(unit, course, title) %}
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/courses/{{ course.id }}">{{ course.name }}</a> / <a href="/units/{{ unit.id }}">Unit {{ unit.number }}</a></p>
+  <h1>{{ title }}</h1>
+</div></section>
+{% endmacro %}
+
+{% macro topic_field(topics, chosen, key) %}
+<p class="wide"><label for="topic-{{ key }}">Topic</label>
+<select id="topic-{{ key }}" name="topic_id">
+  <option value="">The whole unit</option>
+  {% for topic in topics %}<option value="{{ topic.id }}"{% if topic.id == chosen %} selected{% endif %}>{{ topic.title }}</option>{% endfor %}
+</select></p>
+{% endmacro %}
+
+{% macro details(topics, typed, key) %}
+<p class="wide"><label for="source-{{ key }}">Where is it from?</label><input id="source-{{ key }}" name="source" value="{{ typed.source or "" }}" placeholder="For example: class handout, a senior, a website"></p>
+{{ topic_field(topics, typed.topic_id, key) }}
+<p class="wide"><label for="date-{{ key }}">Its date</label><input id="date-{{ key }}" name="dated_on" type="date" value="{{ typed.dated_on or "" }}"></p>
+<p><label for="campus-{{ key }}">Campus</label><input id="campus-{{ key }}" name="campus" value="{{ typed.campus or "" }}"></p>
+<p><label for="faculty-{{ key }}">Faculty</label><input id="faculty-{{ key }}" name="faculty" value="{{ typed.faculty or "" }}"></p>
+{% endmacro %}
+
+{% macro status_fields(statuses, typed) %}
+<p class="wide"><label for="status">Status</label>
+<select id="status" name="status">{% for status in statuses %}<option value="{{ status }}"{% if status == typed.status %} selected{% endif %}>{{ status | capitalize }}</option>{% endfor %}</select></p>
+<p class="wide"><label for="wrong">What is wrong with it?</label>
+<span class="soft" id="wrong-help">Filling this in hides it until you clear it again.</span>
+<input id="wrong" name="wrong_reason" value="{{ typed.wrong_reason or "" }}" aria-describedby="wrong-help"></p>
+{% endmacro %}
+
+{% macro cite(point, files) %}
+{% if files.get(point.file) %}<a href="/files/{{ files[point.file] }}#page={{ point.page.split("-")[0] }}">{{ point.file }} p. {{ point.page }}</a>
+{% else %}{{ point.file }} p. {{ point.page }}{% if point.file not in files %} <strong>File not found</strong>{% endif %}{% endif %}
+{% endmacro %}
