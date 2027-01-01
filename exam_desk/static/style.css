@@ -148,6 +148,17 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .cell { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: .55rem .7rem; border: 2px dashed var(--soft); border-radius: .7rem; text-decoration: none; line-height: 1.2; }
 .cell .title { font-weight: 650; } .cell .state { font-size: .9rem; }
 .cell.on { color: var(--on-field); background: var(--field); border: 2px solid var(--field); }
+/* One small bar per topic. Fill, stripes, white and outline tell them apart without colour. */
+.strip { display: flex; gap: 2px; margin-block: auto .35rem; padding-top: .4rem; }
+.strip i, .key i { flex: 1; height: .7rem; border: 2px solid currentColor; border-radius: .2rem; }
+.strip .solid, .key .solid { background: currentColor; }
+.strip .shaky, .key .shaky { background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px); }
+.strip .weak, .key .weak { background: #fff; }
+.strip .new, .key .new { border-style: dotted; }
+/* On an unstarted box the page shows through, which may be dark. */
+.cell:not(.on) .weak { background: transparent; }
+.key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; padding: .6rem .9rem; color: var(--on-field); background: #e6def4; border-radius: .7rem; } .key i { display: inline-block; width: 1.3rem; margin-right: .4rem; vertical-align: -.05rem; }
+.short { display: none; }
 .cell:hover .title { text-decoration: underline; }
 
 /* --- Course and unit --- */
@@ -240,8 +251,9 @@ thead th { font-weight: 400; color: var(--soft); }
   .grid tbody th { font-size: .95rem; overflow-wrap: break-word; hyphens: auto; }
   .grid td { height: 3.1rem; font-size: .9rem; }
   .cell { padding: .2rem; justify-content: center; text-align: center; }
-  /* No room for words. A tick or a dashed box says the state, and the line above explains it. */
-  .cell.on::after { content: "\2713"; font-size: 1.3rem; font-weight: 800; }
+  /* No room for words: 3/7 means 3 of 7 topics are solid, a tick means started. */
+  .short { display: block; font-size: 1.08rem; font-weight: 800; }
+  .strip { margin: 0 0 .15rem; gap: 1px; } .strip i { height: .55rem; border-width: 1px; border-radius: 1px; }
   .cell .title, .cell .state, .grid .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 55.99rem) { .rest { display: contents; } .days { order: -1; } }

@@ -202,3 +202,32 @@ def test_a_second_semester_needs_only_its_file(owner, example, config, tmp_path)
     page = words(owner.get("/"))
     assert "Practise now: Theory of Coffee, unit 1" in page and "Test 1 in 26 days" in page
     assert "Aim for 23 of 25 in Unit test 1" in page and "Theory of Tea" not in page
+
+
+# --- The grid on the Courses page shows how well each unit sits
+
+def cell(owner, unit="ex1-tea-u1"):
+    html = owner.get("/courses").text
+    return re.search(rf'<a class="cell[^>]*href="/units/{unit}".*?</a>', html, re.S)[0]
+
+
+def test_the_grid_counts_the_ratings_of_each_unit(owner, example, config):
+    assert "solid" not in cell(owner) and "Not started" in cell(owner)
+    rate(owner, LEAF)
+    rate(owner, DRYING, "weak")
+    assert "1 of 2 solid, 1 weak" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", cell(owner)))
+    assert [cell(owner).count(f'class="{s}"') for s in ("solid", "shaky", "weak", "new")] == [1, 0, 1, 0]
+    assert "solid" not in cell(owner, "ex1-tea-u2")
+
+
+def test_the_grid_shows_topics_not_practised_yet(owner, example):
+    rate(owner, LEAF, "shaky")
+    assert [cell(owner).count(f'class="{s}"') for s in ("solid", "shaky", "weak", "new")] == [0, 1, 0, 1]
+
+
+def test_the_grid_agrees_with_the_plan_after_a_test_below_target(owner, example, config):
+    scheme(owner)
+    owner.post("/tests/ex1-test1", data={"units": ["ex1-tea-u1"]})
+    rate(owner, LEAF)
+    score(owner, config, "30")
+    assert "0 of 2 solid, 1 shaky" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", cell(owner)))

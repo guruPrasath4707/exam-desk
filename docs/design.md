@@ -128,7 +128,7 @@ Three looks were weighed. The line map worked, but felt bare in use. "Highlighte
 
 ### Courses page rules
 
-- **Grid:** a row per course, a column per unit number. Later the scores go into the same boxes.
+- **Grid:** a row per course, a column per unit number. Each box has one small bar per topic: solid, shaky, weak or not practised, and the count in words. On a phone "3/7" means 3 of 7 topics are solid. The states are the ones the plan uses.
 - **Progress:** each course counts its credits by the share of its units started. Credits without a unit list are left out, and the page says how many. It measures what is started, not what is known.
 
 Marks for one course:

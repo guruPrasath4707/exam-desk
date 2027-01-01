@@ -1,22 +1,21 @@
 """All courses, and one course."""
 
 import sqlite3
+from collections import Counter
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request
 
-from .. import db, overview
+from .. import db, overview, plan
 from ..render import page
 from .marks import get_grades, summarise
+from .sheets import get_windows, read_sheet
 
 router = APIRouter()
 
 UNITS = """
     SELECT unit.*,
         (SELECT count(*) FROM topic WHERE unit_id = unit.id) AS topics,
-        (SELECT count(*) FROM topic WHERE unit_id = unit.id AND 'solid' = (
-            SELECT result FROM topic_check WHERE topic_id = topic.id
-            ORDER BY checked_on DESC, id DESC LIMIT 1)) AS solid,
         (SELECT count(*) FROM note_point WHERE unit_id = unit.id AND wrong_reason IS NULL) AS notes,
         (SELECT count(*) FROM material WHERE unit_id = unit.id AND wrong_reason IS NULL) AS materials,
         (SELECT count(*) FROM question WHERE unit_id = unit.id) AS questions
@@ -65,12 +64,24 @@ def semester_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -
         "dates_confirmed": all(w["confirmed"] for w in rows)}
 
 
+def count_states(con: sqlite3.Connection, view: dict) -> dict[str, Counter]:
+    """For each unit, how many topics are new, weak, shaky and solid. The same states as in the plan."""
+    windows = get_windows(con, view["row"]["id"])
+    states: dict[str, Counter] = {}
+    for course in view["courses"]:
+        for topic in read_sheet(con, course["row"]["id"], windows).plan.topics:
+            states.setdefault(topic.unit, Counter())[plan.state(topic)] += 1
+    return states
+
+
 @router.get("/courses")
 def show_courses(request: Request):
     state = request.app.state
     with db.open_db(state.config.db_path) as con:
         semesters = [semester_view(con, row, state.today()) for row in con.execute(
             "SELECT * FROM semester WHERE status = 'current' ORDER BY number DESC").fetchall()]
+        for view in semesters:
+            view["states"] = count_states(con, view)
         rows = con.execute(
             "SELECT * FROM semester WHERE status != 'current' ORDER BY number DESC").fetchall()
         earlier = [(s, con.execute(COURSES + " WHERE semester_id = ? ORDER BY position",
