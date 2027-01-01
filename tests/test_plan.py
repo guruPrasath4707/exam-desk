@@ -28,9 +28,9 @@ def test_(name="T1", day=20, weight=12, covers=("u1",), last=None, final=False, 
 test_.__test__ = False
 
 
-def course(name, topics, tests, started=("u1",), need=1):
+def course(name, topics, tests, started=("u1",), need=1, parts=()):
     units = list(dict.fromkeys(t.unit for t in topics))
-    return Course(name, units, frozenset(started), topics, tests, F(need))
+    return Course(name, units, frozenset(started), topics, tests, F(need), parts)
 
 
 def names(tasks):
@@ -274,3 +274,90 @@ def test_own_times_reach_the_plan():
     a = course("a", [topic("x"), topic("y")], [test_()])
     assert [t.minutes for t in plan.make([a], TODAY, 45, times=times).now] == [35]
     assert plan.outlook([a], TODAY, plan.Budget(45), 0, times).needed == 120
+
+
+# --- Steps towards a deadline
+
+def part(*left, due=20, weight=60, done=0, name="Project"):
+    steps = [plan.Step(n, f"s{n}", minutes) for n, minutes in enumerate(left, 1)]
+    return plan.Part(1, name, F(weight), on(due), sum(left) + done, steps)
+
+
+def work(tasks):
+    return [(t.step.id, t.minutes) for t in tasks if t.kind == "step"]
+
+
+def test_steps_stand_beside_topics_inside_the_same_minutes():
+    a = course("a", [topic("x")], [test_(weight=12, day=20)])
+    b = course("b", [], [], parts=(part(120, 120, due=15),))
+    now = make([a, b], 50).now
+    assert sum(t.minutes for t in now) <= 50 and {t.kind for t in now} == {"topic", "step"}
+
+
+def test_only_the_first_open_step_is_planned_then_the_next():
+    a = course("a", [], [], parts=(part(20, 25, 60, due=3),))
+    assert work(make([a], 45).now) == [(1, 20), (2, 25)]
+
+
+def test_a_long_step_is_shared_over_days_and_shown_once():
+    a = course("a", [], [], parts=(part(200, due=9),))
+    assert work(make([a], 45).now) == [(1, 45)]
+    assert make([a], 45).waiting == []
+
+
+def test_a_step_is_not_squeezed_into_a_few_minutes():
+    a = course("a", [], [], parts=(part(60, due=9),))
+    assert work(make([a], 45, done_minutes=35).now) == []
+    assert [t.step.id for t in make([a], 45, done_minutes=35).waiting] == [1]
+
+
+def test_big_work_moves_up_long_before_its_last_week():
+    budget = plan.Budget(45)
+    small, big = part(45, due=30), part(*[60] * 18, due=30)  # 1 and 24 days of work
+    assert plan.spare_days(small, TODAY, budget) == 29
+    assert plan.spare_days(big, TODAY, budget) == 6
+    assert plan.spare_days(part(*[60] * 40, due=30), TODAY, budget) == 1  # more than fits
+
+
+def test_days_off_eat_up_spare_days():
+    off = plan.Budget(45, {}, {on(n): 0 for n in range(5)})
+    assert plan.spare_days(part(45, due=10), TODAY, off) == 4
+
+
+def test_the_working_of_a_step_adds_up():
+    a = course("a", [], [], need=F(6, 5), parts=(part(30, 70, due=12, weight=20),))
+    task = make([a], 30).now[0]
+    # 30 of 100 minutes of 20 marks; 12 days, of which the work takes 4 at 30 a day.
+    assert (task.marks, task.need, task.days) == (6, F(6, 5), 8)
+    assert task.value == F(6) * F(6, 5) / 8
+
+
+def test_the_time_check_counts_steps():
+    a = course("a", [topic("x")], [test_(day=10)], parts=(part(300, 300, due=10),))
+    look = plan.outlook([a], TODAY, plan.Budget(45))
+    assert (look.needed, look.have, look.short, look.steps) == (645, 450, True, True)
+    alone = plan.outlook([course("b", [], [], parts=(part(30, due=4),))], TODAY, plan.Budget(45))
+    assert alone.name == "Project" and not alone.short
+
+
+def test_overdue_steps_stay_in_the_plan():
+    a = course("a", [], [], parts=(part(30, due=-2),))
+    assert work(make([a], 45).now) == [(1, 30)]
+    assert plan.outlook([a], TODAY, plan.Budget(45)).needed == 30
+
+
+def test_living_with_a_project_and_tests_serves_both():
+    """Twenty days at 45 minutes: a project of 5 hours, and 6 new topics."""
+    topics = [topic(f"t{n}") for n in range(6)]
+    left = [60] * 5
+    for day in range(20):
+        now = on(day)
+        steps = [plan.Step(n, f"s{n}", m) for n, m in enumerate(left) if m]
+        parts = (plan.Part(1, "Project", F(60), on(20), 300, steps),) if steps else ()
+        courses = [course("a", topics, [test_(day=20)]), course("b", [], [], parts=parts)]
+        for task in plan.make(courses, now, 45).now:
+            if task.kind == "step":
+                left[task.step.id] -= task.minutes
+            else:
+                task.topic.checks.append(Check(now, "shaky"))
+    assert not any(left) and all(t.checks for t in topics)

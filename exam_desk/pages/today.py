@@ -51,6 +51,8 @@ def course_news(row: sqlite3.Row, sheet: Sheet, today: date, top) -> dict | None
 def why_left_out(row: sqlite3.Row, course: plan.Course, today: date) -> str | None:
     if row["credits"] == 0:
         return "0 credits, so no grade points"
+    if course.parts:
+        return None
     if not course.topics:
         return "no topics in the semester file yet"
     if not course.tests:
@@ -58,6 +60,18 @@ def why_left_out(row: sqlite3.Row, course: plan.Course, today: date) -> str | No
     if plan.next_test(course, today) is None:
         return "no test left"
     return None
+
+
+# Everything that took minutes: sittings on topics, and work on steps.
+DONE = """
+    SELECT done.*, course.semester_id FROM (
+        SELECT checked_on AS day, minutes, course_id FROM topic_check
+            JOIN topic ON topic.id = topic_id JOIN unit ON unit.id = unit_id
+        UNION ALL
+        SELECT worked_on, step_work.minutes, course_id FROM step_work
+            JOIN step ON step.id = step_id JOIN mark_component ON mark_component.id = component_id
+    ) AS done JOIN course ON course.id = done.course_id
+"""
 
 
 def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> dict:
@@ -72,25 +86,21 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
 
     spent: dict[date, int] = {}
     for row in con.execute(
-            "SELECT checked_on, sum(minutes) AS minutes FROM topic_check JOIN topic ON topic.id = topic_id"
-            " JOIN unit ON unit.id = unit_id JOIN course ON course.id = course_id"
-            " WHERE semester_id = ? GROUP BY checked_on", (semester["id"],)):
-        spent[date.fromisoformat(row["checked_on"])] = row["minutes"]
+            DONE + " WHERE semester_id = ?", (semester["id"],)):
+        day = date.fromisoformat(row["day"])
+        spent[day] = spent.get(day, 0) + row["minutes"]
 
     done, done_minutes = Counter(), 0
-    for check in con.execute(
-            "SELECT unit.course_id, topic_check.minutes FROM topic_check"
-            " JOIN topic ON topic.id = topic_id JOIN unit ON unit.id = unit_id WHERE checked_on = ?",
-            (today.isoformat(),)):
-        done[check["course_id"]] += 1
-        done_minutes += check["minutes"]
+    for row in con.execute(DONE + " WHERE day = ?", (today.isoformat(),)):
+        done[row["course_id"]] += 1
+        done_minutes += row["minutes"]
     news = [n for key, row in rows.items() if (n := course_news(row, sheets[key], today, top))]
     coming = next((w for w in windows if (w["ends_on"] or w["starts_on"]) >= today.isoformat()
                    or w["ends_on"] is None), None)
     return {
         **view, "minutes": minutes, "rows": rows, "news": news, "coming": coming,
         "units": {u["id"]: u for c in view["courses"] for u in c["units"]},
-        "plan": plan.make(courses, today, minutes, done_minutes, done, times),
+        "plan": plan.make(courses, today, minutes, done_minutes, done, times, budget),
         "outlook": plan.outlook(courses, today, budget, done_minutes, times),
         "tests": {c.id: plan.next_test(c, today) for c in courses},
         "week": plan.week([t for s in sheets.values() for t in s.plan.topics], spent, today),
@@ -98,6 +108,7 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
         "done": sum(done.values()), "done_minutes": done_minutes,
         "full": min(100, round(done_minutes * 100 / minutes)) if minutes else 100 * bool(done_minutes),
         "usual": budget.usual, "own_times": own,
+        "work": [(rows[key], part) for key, s in sheets.items() for part in s.work],
         # Only then do the three buttons decide about today.
         "as_usual": today not in budget.days and today.weekday() not in budget.weekdays}
 
@@ -119,19 +130,21 @@ def just_saved(con: sqlite3.Connection, check_id: int, since: str) -> sqlite3.Ro
 
 
 @router.get("/")
-def show_today(request: Request, saved: int = 0):
+def show_today(request: Request, saved: int = 0, worked: int = 0):
     state = request.app.state
     day, sources = state.today().isoformat(), state.config.sources_dir
     with db.open_db(state.config.db_path) as con:
         rows = con.execute("SELECT * FROM semester WHERE status = 'current' ORDER BY number DESC").fetchall()
         semesters = [today_view(con, row, state.today()) for row in rows]
         for view in semesters:
-            if view["plan"].now:
+            if view["plan"].now and view["plan"].now[0].kind == "topic":
                 view["holds"] = what_waits(con, sources, view["plan"].now[0].topic.id)
         running = open_sitting(con, day)
+        work = con.execute("SELECT step_work.*, step.title FROM step_work JOIN step ON step.id = step_id"
+                           " WHERE step_work.id = ?", (worked,)).fetchone()
         check = just_saved(con, saved, (state.today() - timedelta(days=1)).isoformat())
     return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60),
-                running=running, step=running and step_of(running), saved=check,
+                running=running, step=running and step_of(running), saved=check, worked=work,
                 in_inbox=len(library.waiting(sources)))
 
 

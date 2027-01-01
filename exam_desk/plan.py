@@ -26,6 +26,9 @@ MOST_SITTINGS = 3  # more than this many do not lower the value of a topic furth
 
 VARIETY = Fraction(1, 4)
 
+WORK_AT_ONCE = 30  # minutes on a step before something else may have its turn
+SHORTEST_WORK = 15  # a smaller rest of the day is not worth opening a project for
+
 GUESSED_WEIGHT = Fraction(10)  # for a test whose weight is not known yet
 
 
@@ -64,6 +67,22 @@ class Test(NamedTuple):
     done: bool  # graded
 
 
+class Step(NamedTuple):
+    id: int
+    title: str
+    left: int  # minutes
+
+
+class Part(NamedTuple):
+    """Something that gives marks by a date, like a project."""
+    id: int
+    name: str
+    weight: Fraction  # marks out of 100
+    due: date
+    total: int  # minutes of all its steps, done ones too
+    steps: list[Step]  # the open ones, in order
+
+
 class Course(NamedTuple):
     id: str
     units: list[str]  # in order
@@ -71,9 +90,12 @@ class Course(NamedTuple):
     topics: list[Topic]
     tests: list[Test]
     need: Fraction  # 1, or more after a test below the target
+    parts: tuple[Part, ...] = ()
 
 
 class Task(NamedTuple):
+    kind = "topic"
+
     course: str
     topic: Topic
     state: str
@@ -92,6 +114,28 @@ class Task(NamedTuple):
         return self.marks * self.weakness * self.need / self.turn / self.days
 
 
+class Work(NamedTuple):
+    """Some minutes on one step."""
+    kind = "step"
+
+    course: str
+    part: Part
+    step: Step
+    minutes: int
+    need: Fraction
+    until: int  # days until it is due
+    days: int  # of those, the spare ones after the work itself
+
+    @property
+    def marks(self) -> Fraction:
+        """The part's marks, by its share of the minutes."""
+        return self.part.weight * self.minutes / self.part.total
+
+    @property
+    def value(self) -> Fraction:
+        return self.marks * self.need / self.days
+
+
 class Later(NamedTuple):
     course: str
     topic: Topic
@@ -99,8 +143,8 @@ class Later(NamedTuple):
 
 
 class Plan(NamedTuple):
-    now: list[Task]
-    waiting: list[Task]  # due, but no time today
+    now: list[Task | Work]
+    waiting: list[Task | Work]  # due, but no time today
     later: list[Later]  # not due yet
     skipped: dict[str, list[str]]  # course -> units that the next test does not cover
 
@@ -217,13 +261,44 @@ def make_tasks(course: Course, today: date, times: dict[str, int] = MINUTES) -> 
     return tasks
 
 
+# --- Steps towards a deadline
+
+def spare_days(part: Part, today: date, budget: Budget) -> int:
+    """Days until it is due, without the days that its own work takes. At least 1.
+
+    So a big project moves up long before its last week, and a small one later.
+    """
+    until, work = max(1, (part.due - today).days), sum(s.left for s in part.steps)
+    for n in range(until):
+        work -= budget.on(today + timedelta(days=n))
+        if work <= 0:
+            return max(1, until - n - 1)
+    return 1
+
+
+def next_work(course: Course, part: Part, today: date, budget: Budget, taken: int = 0) -> Work | None:
+    """The next sitting on this part, after `taken` minutes were planned already."""
+    for step in part.steps:
+        if taken >= step.left:
+            taken -= step.left
+            continue
+        left = step.left - taken
+        minutes = left if left < WORK_AT_ONCE + 10 else WORK_AT_ONCE
+        return Work(course.id, part, step, minutes, course.need, (part.due - today).days,
+                    spare_days(part, today, budget))
+    return None
+
+
 # --- Today
 
 def make(courses: list[Course], today: date, minutes: int, done_minutes: int = 0,
-         done: dict[str, int] | None = None, times: dict[str, int] = MINUTES) -> Plan:
+         done: dict[str, int] | None = None, times: dict[str, int] = MINUTES,
+         budget: Budget | None = None) -> Plan:
     """`done` says how many topics of each course were already practised today."""
     waiting, later, skipped = [], [], {}
+    budget, by_id = budget or Budget(minutes), {course.id: course for course in courses}
     for course in courses:
+        waiting += [w for part in course.parts if (w := next_work(course, part, today, budget))]
         test = next_test(course, today)
         if test is None:
             continue
@@ -241,31 +316,58 @@ def make(courses: list[Course], today: date, minutes: int, done_minutes: int = 0
     # less urgent for today. That mixes courses of about the same value, but is too
     # weak to put a repeat before a topic never touched.
     now, too_long, taken, free = [], [], Counter(done or {}), minutes - done_minutes
+    worked: Counter[int] = Counter()  # minutes planned today for each part
     while waiting:
         best = max(waiting, key=lambda t: t.value / (1 + VARIETY * taken[t.course]))
         waiting.remove(best)
+        if best.kind == "step" and best.minutes > free >= SHORTEST_WORK:
+            best = best._replace(minutes=free)
         if best.minutes <= free:
-            now.append(best)
             taken[best.course] += 1
             free -= best.minutes
+            if best.kind == "topic":
+                now.append(best)
+                continue
+            worked[best.part.id] += best.minutes
+            same = next((t for t in now if t.kind == "step" and t.step.id == best.step.id), None)
+            if same:  # more of the same step is one longer sitting
+                now[now.index(same)] = same._replace(minutes=same.minutes + best.minutes)
+            else:
+                now.append(best)
+            if more := next_work(by_id[best.course], best.part, today, budget, worked[best.part.id]):
+                waiting.append(more)
         else:
             too_long.append(best)
+    # A step that got some minutes today is not also listed as having no time.
+    steps = {t.step.id for t in now if t.kind == "step"}
+    too_long = [t for t in too_long if t.kind == "topic" or t.step.id not in steps]
     return Plan(now, too_long, sorted(later, key=lambda l: l.day), skipped)
 
 
 # --- Is there enough time?
 
+class Load(NamedTuple):
+    """Work that must be over by a day."""
+    day: date
+    name: str
+    minutes: int
+    value: Fraction
+    step: bool
+    partial: bool
+
+
 class Outlook(NamedTuple):
-    name: str  # the test that is tightest
+    name: str  # the test or deadline that is tightest
     day: date
     needed: int  # minutes
     have: int
     per_day: int | None  # minutes on each study day that would be enough; None without study days
     short: bool
-    left_out: int  # topics that will not fit
+    left_out: int  # topics and steps that will not fit
     partial: bool  # what a test covers is not set, so only started units are counted
     days_off: int  # until that test
     even: bool  # every day until then has the same minutes
+    steps: bool  # steps towards a deadline are in the sum
 
 
 def minutes_left(task: Task, times: dict[str, int]) -> int:
@@ -277,28 +379,35 @@ def minutes_left(task: Task, times: dict[str, int]) -> int:
 
 def outlook(courses: list[Course], today: date, budget: Budget, done_minutes: int = 0,
             times: dict[str, int] = MINUTES) -> Outlook | None:
-    """Adds up the work until each test, in order, and returns the tightest one."""
-    tasks = [t for course in courses for t in make_tasks(course, today, times)]
+    """Adds up the work until each test and deadline, in order, and returns the tightest one."""
+    loads = [Load(t.test.day, t.test.name, minutes_left(t, times), t.value, False,
+                  t.test.covers is None and not t.test.final)
+             for course in courses for t in make_tasks(course, today, times)]
+    for course in courses:
+        for part in course.parts:
+            spare = spare_days(part, today, budget)
+            loads += [Load(part.due, part.name, step.left,
+                           part.weight * step.left / part.total * course.need / spare, True, False)
+                      for step in part.steps]
     found = []
-    for day in sorted({t.test.day for t in tasks}):
-        until = [t for t in tasks if t.test.day <= day]
-        test = next(t.test for t in until if t.test.day == day)
-        days = [budget.on(today + timedelta(days=n)) for n in range(days_to(test, today))]
+    for day in sorted({load.day for load in loads}):
+        until = [load for load in loads if load.day <= day]
+        days = [budget.on(today + timedelta(days=n)) for n in range(max(1, (day - today).days))]
         study_days = sum(m > 0 for m in days)
-        needed = sum(minutes_left(t, times) for t in until)
+        needed = sum(load.minutes for load in until)
         have = max(0, sum(days) - done_minutes)
         left_out, over = 0, needed - have
-        for task in sorted(until, key=lambda t: t.value):
+        for load in sorted(until, key=lambda l: l.value):
             if over <= 0:
                 break
-            if minutes_left(task, times):
-                over -= minutes_left(task, times)
+            if load.minutes:
+                over -= load.minutes
                 left_out += 1
         found.append(Outlook(
-            test.name, day, needed, have, 
+            next(load.name for load in until if load.day == day), day, needed, have,
             math.ceil((needed + done_minutes) / study_days / 5) * 5 if study_days else None,
-            needed > have, left_out, any(t.test.covers is None and not t.test.final for t in until),
-            len(days) - study_days, len(set(days)) == 1))
+            needed > have, left_out, any(load.partial for load in until),
+            len(days) - study_days, len(set(days)) == 1, any(load.step for load in until)))
     return max(found, key=lambda o: (o.short, o.per_day or math.inf), default=None)
 
 

@@ -7,7 +7,7 @@ from fractions import Fraction
 from typing import NamedTuple
 
 from .. import marks, plan
-from .marks import get_components, get_grades
+from .marks import get_components, get_grades, get_parts
 
 
 def get_windows(con: sqlite3.Connection, semester_id: str) -> list[dict]:
@@ -53,10 +53,15 @@ class Sheet(NamedTuple):
     aim: marks.Aim | None
     result: marks.Summary | None
     components: list[marks.Component]
+    work: list[dict]  # projects, practicals and the like that are not graded yet
 
 
 def is_test(part: marks.Component) -> bool:
-    return part.part == "internal" and re.search(r"\btest|^(ft|ct)\b", part.name, re.I) is not None
+    return part.part == "internal" and is_test_name(part.name)
+
+
+def is_test_name(name: str) -> bool:
+    return re.search(r"\btest|^(ft|ct)\b", name, re.I) is not None
 
 
 def pair(windows: list[dict], components: list[marks.Component]) -> list[tuple[dict, marks.Component | None]]:
@@ -65,6 +70,28 @@ def pair(windows: list[dict], components: list[marks.Component]) -> list[tuple[d
     paper = next((c for c in components if c.part == "paper"), None)
     return [(w, paper if w["final"] else next(tests, None)) for w in windows
             if not (w["final"] and components and paper is None)]  # a course without a paper
+
+
+LEAST_LEFT = 10  # an open step is never shorter, also when the estimate is used up
+
+
+def get_work(con: sqlite3.Connection, course_id: str) -> list[dict]:
+    """Every ungraded part that is neither a unit test nor the paper, with its date and steps."""
+    found = []
+    for part in get_parts(con, course_id):
+        if part["score"] is not None or part["part"] == "paper" or is_test_name(part["name"]):
+            continue
+        due = con.execute("SELECT due_on FROM deadline WHERE component_id = ?", (part["id"],)).fetchone()
+        steps = [dict(s) for s in con.execute("""
+            SELECT step.*, coalesce((SELECT sum(minutes) FROM step_work WHERE step_id = step.id), 0) AS spent
+            FROM step WHERE component_id = ? ORDER BY position""", (part["id"],))]
+        for step in steps:
+            step["left"] = 0 if step["done_on"] else max(LEAST_LEFT, step["minutes"] - step["spent"])
+        found.append({
+            **part, "due": date.fromisoformat(due["due_on"]) if due else None, "steps": steps,
+            "left": sum(s["left"] for s in steps), "open": sum(s["left"] > 0 for s in steps),
+            "total": sum(s["left"] + s["spent"] for s in steps)})
+    return found
 
 
 def read_sheet(con: sqlite3.Connection, course_id: str, windows: list[dict]) -> Sheet:
@@ -103,8 +130,12 @@ def read_sheet(con: sqlite3.Connection, course_id: str, windows: list[dict]) -> 
                    slipped.get(u["id"]))
         for u in units
         for t in con.execute("SELECT * FROM topic WHERE unit_id = ? ORDER BY position", (u["id"],))]
+    work = get_work(con, course_id)
     course = plan.Course(
         course_id, [u["id"] for u in units], frozenset(u["id"] for u in units if u["started"]),
-        topics, tests, 1 + (reviews[-1].gap if reviews else Fraction(0)))
+        topics, tests, 1 + (reviews[-1].gap if reviews else Fraction(0)),
+        tuple(plan.Part(w["id"], w["name"], marks.read_weight(w["weight"]), w["due"], w["total"],
+                        [plan.Step(s["id"], s["title"], s["left"]) for s in w["steps"] if s["left"]])
+              for w in work if w["due"] and w["open"]))
     return Sheet(course, pairs, reviews, scored_on, marks.aim(components, grades),
-                 marks.summary(components, grades), components)
+                 marks.summary(components, grades), components, work)

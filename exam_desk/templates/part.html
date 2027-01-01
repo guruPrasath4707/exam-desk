@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ part.name }}, {{ course.name }}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/courses/{{ course.id }}">{{ course.name }}</a> / <a href="/courses/{{ course.id }}/marks">Marks</a></p>
+  <h1>{{ part.name }}</h1>
+  <p>Worth {{ part.weight }} of 100 marks. {% if part.due %}{% if part.due < today %}<strong>It was due on {{ part.due | long_day }}.</strong> Enter the mark once you have it.{% else %}Due on {{ part.due | long_day }}, in {{ (part.due - today).days }} day{{ "" if (part.due - today).days == 1 else "s" }}.{% endif %}{% else %}No date yet.{% endif %}</p>
+</div></section>
+<div class="wrap two">
+  <section>
+    {% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+    <h2>Steps</h2>
+    {% if part.steps %}
+    <p>{{ part.open }} open, about {{ part.left | hours }} of work.{% if not part.due %} Set the date, so that the plan can use them.{% endif %}</p>
+    <ol class="rows">{% for step in part.steps %}<li id="step-{{ step.id }}"><span class="grow">{{ step.title }} <span class="soft">{% if step.done_on %}Done on {{ step.done_on | long_day }}, {{ step.spent }} minutes{% else %}About {{ step.left }} minutes left{% if step.spent %}, {{ step.spent }} done{% endif %}{% endif %}</span></span>{% if not step.spent and not step.done_on %}<form method="post" action="/steps/{{ step.id }}/delete"><button class="plain">Remove<span class="visually-hidden"> {{ step.title }}</span></button></form>{% endif %}</li>{% endfor %}</ol>
+    {% else %}
+    <div class="empty"><p><strong>No steps yet.</strong> Small steps of an hour or less are easiest to fit into a day.</p></div>
+    {% endif %}
+    <form method="post" action="/parts/{{ part.id }}/steps" class="stack">
+      <label for="steps">Add steps, one per line, each with its minutes</label>
+      <textarea id="steps" name="steps" rows="4" placeholder="Choose the topic 30&#10;Draw the first design 60">{{ typed }}</textarea>
+      <button class="outline">Add steps</button>
+    </form>
+    {% if log %}
+    <h2>So far</h2>
+    <ul class="rows">{% for work in log %}<li><span class="grow">{{ work.title }} <span class="soft">{{ work.worked_on | long_day }}, {{ work.minutes }} minutes{% if work.finished %}, finished{% endif %}</span></span><form method="post" action="/work/{{ work.id }}/delete"><button class="plain">Take back<span class="visually-hidden">: {{ work.title }}</span></button></form></li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  <aside>
+    {% if first %}
+    <form method="post" action="/steps/{{ first.id }}/work" class="panel rate">
+      <input type="hidden" name="form_id" value="{{ new_id() }}">
+      <h2>Next: {{ first.title }}</h2>
+      <p><label for="minutes">Minutes you worked</label><input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ [first.left, 30] | min }}"></p>
+      <p class="when"><span>When?</span> <label><input class="tick" type="radio" name="day" value="today" checked> Today</label> <label><input class="tick" type="radio" name="day" value="yesterday"> Yesterday</label></p>
+      <button name="finished" value="yes"><strong>Step finished</strong> The next one comes up</button>
+      <button name="finished" value="no" class="outline"><strong>Not finished yet</strong> Only the minutes count</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/parts/{{ part.id }}/due" class="stack">
+      <h2>When is it due?</h2>
+      <label for="due">Date</label><input id="due" name="due" type="date" value="{{ part.due or "" }}">
+      <button class="outline">Save the date</button>
+    </form>
+  </aside>
+</div>
+</div>
+{% endblock %}

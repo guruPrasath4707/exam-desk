@@ -70,7 +70,7 @@ def test_a_rating_moves_the_plan_on(owner, example, config):
     html = owner.get("/").text
     assert f'action="/topics/{DRYING}/start"' in html
     page = words(owner.get("/"))
-    assert "Done today: 1 topic, 20 minutes" in page and "Kinds of leaf Back on 13 January" in page
+    assert "Done today: 1 sitting, 20 minutes" in page and "Kinds of leaf Back on 13 January" in page
 
 
 def test_when_the_day_is_done_it_says_so(owner, example):
@@ -100,7 +100,7 @@ def test_a_double_tap_saves_one_rating(owner, example, config):
     assert first.headers["location"] == second.headers["location"] == "/?saved=1"
     assert run(config, "SELECT result, minutes FROM topic_check") == [("solid", 20)]
     page = words(owner.get("/"))
-    assert "Done today: 1 topic, 20 minutes" in page and "Back on 13 January" in page
+    assert "Done today: 1 sitting, 20 minutes" in page and "Back on 13 January" in page
 
 
 def test_the_same_form_with_another_answer_corrects_it(owner, example, config):
