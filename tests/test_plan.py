@@ -193,21 +193,21 @@ def test_a_course_without_a_coming_test_has_no_tasks():
 # --- Is there enough time?
 
 def test_enough_time():
-    look = plan.outlook([course("a", [topic("x"), topic("y")], [test_(day=10)])], TODAY, 45)
+    look = plan.outlook([course("a", [topic("x"), topic("y")], [test_(day=10)])], TODAY, plan.Budget(45))
     # Two new topics, each 20 to learn, 15 to repeat and 10 to revise.
     assert (look.needed, look.have, look.per_day, look.short) == (90, 450, 10, False)
 
 
 def test_too_little_time_says_how_much_a_day_would_do():
     topics = [topic(f"t{n}") for n in range(20)]
-    look = plan.outlook([course("a", topics, [test_(day=8)])], TODAY, 45)
+    look = plan.outlook([course("a", topics, [test_(day=8)])], TODAY, plan.Budget(45))
     assert (look.needed, look.have, look.per_day, look.short) == (900, 360, 115, True)
     assert look.left_out == 12  # 540 minutes too many, 45 for each topic
 
 
 def test_solid_topics_need_time_only_if_they_come_back_before_the_test():
     def needed(day, checks):
-        return plan.outlook([course("a", [topic("x", "u1", checks)], [test_(day=day)])], TODAY, 45).needed
+        return plan.outlook([course("a", [topic("x", "u1", checks)], [test_(day=day)])], TODAY, plan.Budget(45)).needed
     assert needed(20, (0, "solid")) == 10
     assert needed(1, (0, "solid")) == 0
     assert needed(20, (0, "shaky")) == 25
@@ -216,17 +216,17 @@ def test_solid_topics_need_time_only_if_they_come_back_before_the_test():
 def test_the_tightest_test_decides():
     soon = course("a", [topic(f"a{n}") for n in range(6)], [test_("Soon", 2)])
     late = course("b", [topic("b")], [test_("Late", 40)])
-    look = plan.outlook([late, soon], TODAY, 45)
+    look = plan.outlook([late, soon], TODAY, plan.Budget(45))
     assert look.name == "Soon" and look.short and look.needed == 270
 
 
 def test_outlook_says_when_it_only_counts_started_units():
-    assert plan.outlook([course("a", [topic("x")], [test_(covers=None)])], TODAY, 45).partial
-    assert not plan.outlook([course("a", [topic("x")], [test_()])], TODAY, 45).partial
+    assert plan.outlook([course("a", [topic("x")], [test_(covers=None)])], TODAY, plan.Budget(45)).partial
+    assert not plan.outlook([course("a", [topic("x")], [test_()])], TODAY, plan.Budget(45)).partial
 
 
 def test_no_outlook_without_tests():
-    assert plan.outlook([course("a", [topic("x")], [])], TODAY, 45) is None
+    assert plan.outlook([course("a", [topic("x")], [])], TODAY, plan.Budget(45)) is None
 
 
 # --- The working behind a task
@@ -236,3 +236,41 @@ def test_a_task_carries_its_working_and_it_adds_up():
     task = next(t for t in make([a]).now if t.topic.id == "x")
     assert (task.marks, task.weakness, task.need, task.turn, task.days) == (6, F(3, 5), F(6, 5), 3, 8)
     assert task.value == task.marks * task.weakness * task.need / task.turn / task.days
+
+
+# --- Honest time
+
+def test_a_budget_knows_weekdays_and_single_days():
+    budget = plan.Budget(45, {TODAY.weekday(): 90}, {on(7): 0})
+    assert [budget.on(on(n)) for n in (0, 1, 7, 14)] == [90, 45, 0, 90]
+
+
+def test_days_off_make_the_time_shorter():
+    topics = [topic(f"t{n}") for n in range(8)]  # 360 minutes
+    a = course("a", topics, [test_(day=10)])
+    free = plan.outlook([a], TODAY, plan.Budget(45))
+    assert (free.have, free.short, free.days_off, free.even) == (450, False, 0, True)
+    off = plan.outlook([a], TODAY, plan.Budget(45, {}, {on(n): 0 for n in range(2, 7)}))
+    # Five study days are left: 225 minutes, and 360 / 5 = 72 a day, rounded up to 75.
+    assert (off.have, off.short, off.days_off, off.even, off.per_day) == (225, True, 5, False, 75)
+
+
+def test_without_study_days_no_number_of_minutes_is_enough():
+    look = plan.outlook([course("a", [topic("x")], [test_(day=3)])], TODAY, plan.Budget(0))
+    assert look.short and look.per_day is None
+
+
+def test_own_times_replace_the_estimate_after_five_sittings():
+    four = [[("weak", 31)]] * 4
+    assert plan.own_times(four) == (plan.MINUTES, set())
+    times, own = plan.own_times(four + [[("weak", 200), ("solid", 12)]])  # the median ignores the odd one
+    assert times == {**plan.MINUTES, "new": 30} and own == {"new"}
+    assert plan.own_times([[("weak", 0)]] * 9)[1] == set()  # 0 minutes says nothing
+    assert plan.until_ready("new", times) == 30 + 15 + 10 and plan.until_ready("shaky", times) == 25
+
+
+def test_own_times_reach_the_plan():
+    times = {**plan.MINUTES, "new": 35}
+    a = course("a", [topic("x"), topic("y")], [test_()])
+    assert [t.minutes for t in plan.make([a], TODAY, 45, times=times).now] == [35]
+    assert plan.outlook([a], TODAY, plan.Budget(45), 0, times).needed == 120

@@ -26,15 +26,18 @@
 </p>
 {% endmacro %}
 
+{% macro gives(semester, look) %}{% if look.even %}{{ semester.minutes }} minutes a day give{% else %}your days until then{% if look.days_off %}, without {{ look.days_off }} day{{ "" if look.days_off == 1 else "s" }} off,{% endif %} give{% endif %} {{ look.have | hours }}{% endmacro %}
+
 {% macro outlook(semester) %}
 {% set look = semester.outlook %}
 {% if look %}
 <div class="outlook{% if look.short %} warning{% endif %}">
   {% if look.short %}
-  <p><strong>Not enough time for {{ look.name }}.</strong> Your topics need about {{ look.needed | hours }}, and {{ semester.minutes }} minutes a day give {{ look.have | hours }}. About {{ look.per_day }} minutes a day would do. If you stay at {{ semester.minutes }}, the {{ look.left_out }} least valuable topic{{ "" if look.left_out == 1 else "s" }} will not fit, and O gets harder.</p>
+  <p><strong>Not enough time for {{ look.name }}.</strong> Your topics need about {{ look.needed | hours }}, and {{ gives(semester, look) }}. {% if look.per_day %}About {{ look.per_day }} minutes a day would do.{% else %}You have no study day left before it.{% endif %} If nothing changes, the {{ look.left_out }} least valuable topic{{ "" if look.left_out == 1 else "s" }} will not fit, and O gets harder.</p>
   {% else %}
-  <p><strong>Enough time for {{ look.name }}.</strong> Your topics need about {{ look.needed | hours }}, and {{ semester.minutes }} minutes a day give {{ look.have | hours }}.</p>
+  <p><strong>Enough time for {{ look.name }}.</strong> Your topics need about {{ look.needed | hours }}, and {{ gives(semester, look) }}.</p>
   {% endif %}
+  <p class="soft">{% if semester.own_times %}Times come from your own sittings for: {{ semester.own_times | map("replace", "new", "new topics") | sort | join(", ") }}.{% if semester.own_times | length < 4 %} The rest are estimates.{% endif %}{% else %}Times per topic are estimates until you have 5 sittings of a kind.{% endif %}</p>
   {% if look.partial %}<p>What it covers is not set for every course, so this counts only units you started.{% if semester.coming %} <a href="/tests/{{ semester.coming.id }}">Set what {{ semester.coming.name }} covers</a>{% endif %}</p>{% endif %}
 </div>
 {% endif %}
@@ -62,7 +65,7 @@
 {% macro week(semester) %}
 {# Minutes of the last seven days. The numbers are written out, so the bars only repeat them. #}
 {% set w = semester.week %}
-{% set high = [semester.minutes * 1.25, w.days | map(attribute=1) | max] | max %}
+{% set high = [semester.usual * 1.25, w.days | map(attribute=1) | max] | max %}
 <section class="week">
   <div>
     <h2>Last seven days</h2>
@@ -70,10 +73,10 @@
     <p>{% if w.minutes_before %}{{ w.minutes_before | hours }} the week before.{% else %}Nothing the week before.{% endif %}</p>
     <p><strong>{{ w.solid }} solid topic{{ "" if w.solid == 1 else "s" }}</strong>, {{ w.solid_before }} a week ago.</p>
   </div>
-  <ol class="chart" style="--goal:{{ (semester.minutes * 100 / high) | round(1) }}%">
+  <ol class="chart" style="--goal:{{ (semester.usual * 100 / high) | round(1) }}%">
     {% for day, minutes in w.days %}<li{% if loop.last %} class="today"{% endif %}><span class="column"><span class="{{ "fill-day" if minutes }}" style="height:{{ (minutes * 100 / high) | round(1) }}%"></span></span><b>{{ minutes }}<span class="visually-hidden"> minutes</span></b> <span>{{ "Today" if loop.last else day.strftime("%a") }}</span></li>{% endfor %}
   </ol>
-  <p class="soft chart-key">Minutes a day. The dashed line is your {{ semester.minutes }}.</p>
+  <p class="soft chart-key">Minutes a day. The dashed line is your usual {{ semester.usual }}.</p>
 </section>
 {% endmacro %}
 
@@ -86,6 +89,10 @@
   <li><b>Recall</b> without looking</li>
   <li><b>Compare</b> {% if h.points %}point by point{% else %}with {{ "your files" if h.files else "your book" }}{% endif %}</li>
 </ol>
+{% endmacro %}
+
+{% macro more(plan) %}
+<form method="post" action="/plan/more"><button>One more topic, about {{ plan.waiting[0].minutes }} minutes</button></form>
 {% endmacro %}
 
 {% macro gauge(semester) %}
@@ -116,7 +123,7 @@
 
 {% block main %}
 {% if saved %}
-<div class="strip-line" role="status"><div class="wrap"><p><strong>{{ saved.title }}: {{ saved.result }}.</strong> {{ saved.minutes }} minute{{ "" if saved.minutes == 1 else "s" }}.{% if saved.missed %} {{ saved.missed }} missed point{{ " comes" if saved.missed == 1 else "s come" }} first next time.{% endif %}</p><form method="post" action="/checks/{{ saved.id }}/delete"><button class="plain">Take back</button></form></div></div>
+<div class="strip-line" role="status"><div class="wrap"><p><strong>{{ saved.title }}: {{ saved.result }}.</strong> {{ saved.minutes }} minute{{ "" if saved.minutes == 1 else "s" }}{% if saved.checked_on != today.isoformat() %}, saved for yesterday{% endif %}.{% if saved.missed %} {{ saved.missed }} missed point{{ " comes" if saved.missed == 1 else "s come" }} first next time.{% endif %}</p><form method="post" action="/checks/{{ saved.id }}/delete"><button class="plain">Take back</button></form></div></div>
 {% endif %}
 {% if running %}
 <div class="strip-line"><div class="wrap"><p><strong>{{ running.title }} is not finished.</strong> You were at: {{ step }}.</p><a class="button" href="/sittings/{{ running.id }}">Go on</a></div></div>
@@ -137,7 +144,8 @@
   </div>{{ gauge(semester) }}{{ corner(semester, plan) }}</div>
   {% else %}
   <div class="now idle">
-    {% if semester.done %}<{{ head }}>Done for today</{{ head }}><p class="why">{{ "What is left does not fit in your time. It moves to tomorrow." if plan.waiting else "Nothing else is due." }} Go and build something.</p>{{ gauge(semester) }}
+    {% if semester.done %}<{{ head }}>Done for today</{{ head }}><p class="why">{{ "What is left does not fit in your time. It moves to tomorrow." if plan.waiting else "Nothing else is due." }} {% if not plan.waiting %}Go and build something.{% endif %}</p>{% if plan.waiting %}{{ more(plan) }}{% endif %}{{ gauge(semester) }}
+    {% elif not semester.minutes %}<{{ head }}>Day off</{{ head }}><p class="why">Nothing is planned for today.</p>{% if plan.waiting %}{{ more(plan) }}{% endif %}
     {% elif plan.waiting or plan.later %}<{{ head }}>Nothing due today</{{ head }}><p class="why">Your next topic comes back on {{ (plan.later[0].day if plan.later else today) | long_day }}.</p>
     {% else %}<{{ head }}>No plan yet</{{ head }}><p class="why">A plan needs courses with topics and a coming test. See below what is missing.</p>{% endif %}
   </div>
@@ -162,7 +170,7 @@
   {% if semester.courses %}
   <div class="budget">
     <p>{% if semester.done %}<strong>Done today: {{ semester.done }} topic{{ "" if semester.done == 1 else "s" }}, {{ semester.done_minutes }} minutes.</strong> {% endif %}{{ plan.now | sum(attribute="minutes") }} of {{ semester.minutes }} minutes planned{{ " from here" if semester.done }}.</p>
-    <form method="post" action="/plan/minutes" class="actions"><span>Time per day:</span>{% for length in lengths %} <button name="minutes" value="{{ length }}"{% if length == semester.minutes %} aria-pressed="true"{% else %} class="outline" aria-pressed="false"{% endif %}>{{ length }} min</button>{% endfor %}</form>
+    {% if semester.as_usual %}<form method="post" action="/plan/minutes" class="actions"><span>Time per day:</span>{% for length in lengths %} <button name="minutes" value="{{ length }}"{% if length == semester.minutes %} aria-pressed="true"{% else %} class="outline" aria-pressed="false"{% endif %}>{{ length }} min</button>{% endfor %} <a href="/plan">Weekdays and days off</a></form>{% else %}<p>Today has its own time. <a href="/plan">Weekdays and days off</a></p>{% endif %}
   </div>
   {{ outlook(semester) }}
   {% if in_inbox %}<p>{{ count(in_inbox, "file waits", "files wait") }} in the inbox. <a href="/add">Say where {{ "it goes" if in_inbox == 1 else "they go" }}</a></p>{% endif %}

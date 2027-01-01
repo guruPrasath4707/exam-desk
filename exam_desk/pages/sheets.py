@@ -25,6 +25,25 @@ def get_checks(con: sqlite3.Connection, topic_id: str) -> list[sqlite3.Row]:
                        (topic_id,)).fetchall()
 
 
+DAILY_MINUTES = 45
+
+
+def get_budget(con: sqlite3.Connection) -> plan.Budget:
+    settings = {r["key"]: r["value"] for r in con.execute("SELECT * FROM setting WHERE key LIKE '%minutes%'")}
+    return plan.Budget(
+        int(settings.get("daily_minutes", DAILY_MINUTES)),
+        {day: int(settings[f"minutes_{day}"]) for day in range(7) if f"minutes_{day}" in settings},
+        {date.fromisoformat(r["day"]): r["minutes"] for r in con.execute("SELECT * FROM day_plan")})
+
+
+def get_times(con: sqlite3.Connection) -> tuple[dict[str, int], set[str]]:
+    """Your own minutes, from every semester."""
+    histories: dict[str, list] = {}
+    for c in con.execute("SELECT topic_id, result, minutes FROM topic_check ORDER BY checked_on, id"):
+        histories.setdefault(c["topic_id"], []).append((c["result"], c["minutes"]))
+    return plan.own_times(list(histories.values()))
+
+
 class Sheet(NamedTuple):
     """One course as the plan needs it, and what its marks say."""
     plan: plan.Course

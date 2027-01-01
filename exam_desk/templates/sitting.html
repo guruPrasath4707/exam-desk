@@ -22,7 +22,7 @@
 <div class="timer" aria-hidden="true"><span style="animation-duration:{{ planned * 60 }}s;animation-delay:-{{ [elapsed, planned * 60] | min }}s"></span></div>
 </section>
 <div class="wrap page">
-<p class="soft">Started at {{ started | clock }}. About {{ planned }} minutes, so until {{ until | clock }}.</p>
+<p class="soft">Started at {{ started | clock }}. About {{ planned }} minutes{{ " (estimate)" if estimate else " by your own times" }}, so until {{ until | clock }}.</p>
 
 {% if step == "read" %}
 <h2>Read it once</h2>

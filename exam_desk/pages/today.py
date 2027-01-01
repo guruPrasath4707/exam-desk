@@ -16,22 +16,16 @@ from .. import db, library, marks, plan
 from ..render import page
 from .courses import semester_view
 from .marks import get_grades
-from .sheets import Sheet, get_checks, get_windows, is_test, read_sheet
+from .sheets import Sheet, get_budget, get_checks, get_times, get_windows, is_test, read_sheet
 from .sitting import get_files, get_points, get_topic, open_sitting, save_check, step_of
 from .units import get_unit
 
 router = APIRouter()
 
-DAILY_MINUTES = 45
 SHOW_RESULTS = 14  # days that a new test result stays on the Today page
 
 
 # --- Reading
-
-def daily_minutes(con: sqlite3.Connection) -> int:
-    row = con.execute("SELECT value FROM setting WHERE key = 'daily_minutes'").fetchone()
-    return int(row["value"]) if row else DAILY_MINUTES
-
 
 def course_news(row: sqlite3.Row, sheet: Sheet, today: date, top) -> dict | None:
     """What the marks of one course say on the Today page."""
@@ -68,7 +62,8 @@ def why_left_out(row: sqlite3.Row, course: plan.Course, today: date) -> str | No
 
 def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> dict:
     view = semester_view(con, semester, today)
-    minutes, top = daily_minutes(con), get_grades(con)[0]
+    budget, (times, own), top = get_budget(con), get_times(con), get_grades(con)[0]
+    minutes = budget.on(today)
     windows = get_windows(con, semester["id"])
     rows = {c["row"]["id"]: c["row"] for c in view["courses"]}
     sheets = {key: read_sheet(con, key, windows) for key in rows}
@@ -95,13 +90,16 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
     return {
         **view, "minutes": minutes, "rows": rows, "news": news, "coming": coming,
         "units": {u["id"]: u for c in view["courses"] for u in c["units"]},
-        "plan": plan.make(courses, today, minutes, done_minutes, done),
-        "outlook": plan.outlook(courses, today, minutes, done_minutes),
+        "plan": plan.make(courses, today, minutes, done_minutes, done, times),
+        "outlook": plan.outlook(courses, today, budget, done_minutes, times),
         "tests": {c.id: plan.next_test(c, today) for c in courses},
         "week": plan.week([t for s in sheets.values() for t in s.plan.topics], spent, today),
         "left_out": {key: reason for key, reason in left_out.items() if reason},
         "done": sum(done.values()), "done_minutes": done_minutes,
-        "full": min(100, round(done_minutes * 100 / minutes))}
+        "full": min(100, round(done_minutes * 100 / minutes)) if minutes else 100 * bool(done_minutes),
+        "usual": budget.usual, "own_times": own,
+        # Only then do the three buttons decide about today.
+        "as_usual": today not in budget.days and today.weekday() not in budget.weekdays}
 
 
 # --- Today
@@ -112,12 +110,12 @@ def what_waits(con: sqlite3.Connection, sources, topic_id: str) -> dict:
     return {"points": len(get_points(con, topic_id)), "files": len(get_files(con, sources, topic))}
 
 
-def just_saved(con: sqlite3.Connection, check_id: int, today: str) -> sqlite3.Row | None:
+def just_saved(con: sqlite3.Connection, check_id: int, since: str) -> sqlite3.Row | None:
     return con.execute(
         "SELECT topic_check.*, topic.title, (SELECT count(*) FROM missed_point JOIN sitting"
         " ON sitting.id = sitting_id WHERE check_id = topic_check.id) AS missed"
-        " FROM topic_check JOIN topic ON topic.id = topic_id WHERE topic_check.id = ? AND checked_on = ?",
-        (check_id, today)).fetchone()
+        " FROM topic_check JOIN topic ON topic.id = topic_id WHERE topic_check.id = ? AND checked_on >= ?",
+        (check_id, since)).fetchone()
 
 
 @router.get("/")
@@ -131,7 +129,7 @@ def show_today(request: Request, saved: int = 0):
             if view["plan"].now:
                 view["holds"] = what_waits(con, sources, view["plan"].now[0].topic.id)
         running = open_sitting(con, day)
-        check = just_saved(con, saved, day)
+        check = just_saved(con, saved, (state.today() - timedelta(days=1)).isoformat())
     return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60),
                 running=running, step=running and step_of(running), saved=check,
                 in_inbox=len(library.waiting(sources)))
@@ -145,11 +143,27 @@ def save_minutes(request: Request, minutes: Annotated[int, Form(ge=20, le=180)])
     return RedirectResponse("/", 303)
 
 
+@router.post("/plan/more")
+def one_more(request: Request):
+    """Room for one more topic today. Tomorrow is as usual."""
+    today = request.app.state.today()
+    with db.open_db(request.app.state.config.db_path) as con:
+        for row in con.execute("SELECT * FROM semester WHERE status = 'current' ORDER BY number DESC").fetchall():
+            view = today_view(con, row, today)
+            if view["plan"].waiting and not view["plan"].now:
+                minutes = min(600, view["done_minutes"] + view["plan"].waiting[0].minutes)
+                con.execute("INSERT INTO day_plan (day, minutes) VALUES (?, ?)"
+                            " ON CONFLICT (day) DO UPDATE SET minutes = excluded.minutes",
+                            (today.isoformat(), minutes))
+                break
+    return RedirectResponse("/", 303)
+
+
 # --- One topic
 
 @router.get("/topics/{topic_id}")
 def show_topic(request: Request, topic_id: str):
-    config, today = request.app.state.config, request.app.state.today()
+    config = request.app.state.config
     with db.open_db(config.db_path) as con:
         topic = get_topic(con, topic_id)
         unit, course = get_unit(con, topic["unit_id"])
@@ -159,18 +173,21 @@ def show_topic(request: Request, topic_id: str):
         files = get_files(con, config.sources_dir, topic)
         points = get_points(con, topic_id)
         checks = get_checks(con, topic_id)
+        times, own = get_times(con)
     return page(request, "topic.html", topic=topic, unit=unit, course=course, state=now, files=files,
-                notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=plan.MINUTES[now], today=today.isoformat())
+                notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
 
 
 @router.post("/topics/{topic_id}/check")
 def rate_topic(request: Request, topic_id: str, minutes: Annotated[int, Form(ge=0, le=600)],
                result: Annotated[Literal["weak", "shaky", "solid"], Form()],
-               form_id: Annotated[str, Form(min_length=8, max_length=64, pattern="^[A-Za-z0-9_-]+$")]):
+               form_id: Annotated[str, Form(min_length=8, max_length=64, pattern="^[A-Za-z0-9_-]+$")],
+               day: Annotated[Literal["today", "yesterday"], Form()] = "today"):
     """Without a sitting, for practice you did somewhere else."""
     with db.open_db(request.app.state.config.db_path) as con:
         get_topic(con, topic_id)
-        check_id = save_check(con, request, topic_id, result, minutes, form_id)
+        on = request.app.state.today() - timedelta(days=day == "yesterday")
+        check_id = save_check(con, on, topic_id, result, minutes, form_id)
     return RedirectResponse(f"/?saved={check_id}", 303)
 
 

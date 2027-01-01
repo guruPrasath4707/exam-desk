@@ -5,7 +5,7 @@ from the times in the database, so a reload or another device goes on where you 
 """
 
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -14,7 +14,7 @@ from fastapi.responses import RedirectResponse
 from .. import db, plan
 from ..render import page
 from .notes import files_by_name
-from .sheets import get_windows, read_sheet
+from .sheets import get_times, get_windows, read_sheet
 from .units import get_materials, get_row, get_unit
 
 router = APIRouter()
@@ -105,13 +105,14 @@ def show_sitting(request: Request, sitting_id: int):
         points = get_points(con, topic["id"])
         files = get_files(con, config.sources_dir, topic)
         names = files_by_name(con, request, unit, course)
+        times, own = get_times(con)
     step, started = step_of(sitting), datetime.fromisoformat(sitting["started_at"])
-    elapsed, planned = max(0, int((now - started).total_seconds())), plan.MINUTES[state]
+    elapsed, planned = max(0, int((now - started).total_seconds())), times[state]
     return page(
         request, "sitting.html", sitting=sitting, topic=topic, unit=unit, course=course, state=state,
         step=step, files=files, names=names, number=len(points),
         points=points if step != "recall" else [],  # the recall page must not hold them
-        planned=planned, elapsed=elapsed, started=started, until=started + timedelta(minutes=planned),
+        planned=planned, estimate=state not in own, elapsed=elapsed, started=started, until=started + timedelta(minutes=planned),
         minutes=min(LONGEST, max(1, round(elapsed / 60))))
 
 
@@ -142,7 +143,7 @@ def finish(request: Request, sitting_id: int, minutes: Annotated[int, Form(ge=0,
             raise HTTPException(409)
         if points:
             result = plan.rate(len(set(had)), len(points), solved)
-        check_id = save_check(con, request, sitting["topic_id"], result, minutes, f"sitting-{sitting_id}")
+        check_id = save_check(con, request.app.state.today(), sitting["topic_id"], result, minutes, f"sitting-{sitting_id}")
         con.execute("UPDATE sitting SET check_id = ? WHERE id = ?", (check_id, sitting_id))
         con.executemany("INSERT INTO missed_point (sitting_id, point_id) VALUES (?, ?)",
                         [(sitting_id, point) for point in sorted(points - set(had))])
@@ -158,7 +159,7 @@ def stop(request: Request, sitting_id: int):
     return RedirectResponse("/", 303)
 
 
-def save_check(con: sqlite3.Connection, request: Request, topic_id: str, result: str, minutes: int,
+def save_check(con: sqlite3.Connection, day: date, topic_id: str, result: str, minutes: int,
                form_id: str) -> int:
     """The same form sent again corrects its rating instead of adding one."""
     con.execute("UPDATE unit SET started = 1 WHERE id = (SELECT unit_id FROM topic WHERE id = ?)", (topic_id,))
@@ -166,5 +167,5 @@ def save_check(con: sqlite3.Connection, request: Request, topic_id: str, result:
         "INSERT INTO topic_check (topic_id, checked_on, result, minutes, form_id) VALUES (?, ?, ?, ?, ?)"
         " ON CONFLICT (form_id) DO UPDATE SET result = excluded.result, minutes = excluded.minutes"
         " WHERE topic_id = excluded.topic_id",
-        (topic_id, request.app.state.today().isoformat(), result, minutes, form_id))
+        (topic_id, day.isoformat(), result, minutes, form_id))
     return con.execute("SELECT id FROM topic_check WHERE form_id = ?", (form_id,)).fetchone()["id"]

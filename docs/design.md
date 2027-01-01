@@ -70,7 +70,8 @@ regulation > semester > course > unit > topic
 | exam, exam_unit | course and test window, its own day, the units it covers |
 | answer_checklist | mark value, text, source |
 | grade | letter, lowest mark, source |
-| setting | daily minutes, second backup folder |
+| setting | daily minutes, minutes per weekday, second backup folder |
+| day_plan | a day with other minutes than usual; 0 is a day off |
 
 **Status** is always one of: unchecked, checked by me, confirmed by faculty.
 
@@ -105,6 +106,7 @@ regulation > semester > course > unit > topic
 | Mistakes | 4 | Failed and partial attempts with reasons |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
 | Add material | 1 January 2027 | The inbox: what the app read from each file, and where it goes |
+| Your time | 2 January 2027 | Minutes per weekday, days off |
 | Topic | Daily plan | Start a sitting, its files, the rating, what you rated before |
 | Test | Daily plan | One test window: the day and units of every course on one page |
 
@@ -213,12 +215,16 @@ Built on 31 December 2026, before the question phases, because it needs only top
 | marks | Weight of the course's next test, shared by the topics it covers. Without a marking scheme it is taken as 10 and marked as a guess |
 | weakness | Never practised 1, weak 3/4, shaky 3/5, solid 3/10 |
 | need | 1, plus how far the last graded part was below its target, as a share |
-| turn | 1, plus one for each earlier sitting, up to 3. Each repeat brings less, so topics never touched get their turn |
+| turn | 1, plus one for each earlier day it was practised, up to 3. Each repeat brings less, so topics never touched get their turn |
 | days | Until the test, at least 1 |
 
 Each task taken makes its course a quarter less urgent for that day, which mixes courses. The plan never goes over your minutes (45 at first, 20 to 180 possible). A shorter task may fill the rest.
 
-**When a topic comes back:** weak after 1 day, shaky after 2, solid after 3, 7, 14 and 30 days in a row. Never later than half the days left to the test, rounded down, at least 1.
+**Your time.** The page "Your time" holds minutes per weekday and days off. The plan and the time check use the real minutes of each day. "One more topic" on the finished page makes room for today only.
+
+**Own times.** Once you have five sittings on topics of one kind (new, weak, shaky, solid), the median of your own minutes replaces the estimate. Until then the pages say "estimate".
+
+**When a topic comes back:** weak after 1 day, shaky after 2, solid after 3, 7, 14 and 30 days in a row. Never later than half the days left to the test, rounded down, at least 1. Several ratings on one day count as one step, and the last one wins.
 
 **Which test counts:** the next one of that course that is not graded and not over. The final covers every unit, so it counts only once no unit test is left. If the units of a test are not set, the started units count, or the first one. The page says so.
 

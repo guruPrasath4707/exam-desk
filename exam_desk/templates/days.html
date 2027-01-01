@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Your time{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Your time</h1>
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+<h2>Minutes per weekday</h2>
+<p>Leave a day empty for the usual {{ usual }} minutes. 0 means no study on that weekday.</p>
+<form method="post" action="/plan/week">
+  <div class="weekdays">{% for n, name, minutes in week %}<p><label for="day-{{ n }}">{{ name }}</label><input id="day-{{ n }}" name="minutes" inputmode="numeric" placeholder="{{ usual }}" value="{{ minutes }}"></p>{% endfor %}</div>
+  <div class="onward"><button>Save the week</button></div>
+</form>
+<h2>Days off</h2>
+<p>For a hackathon, travel or a festival. The plan rests, and the time check counts without these days.</p>
+{% if off %}<ul class="rows">{% for group in off %}<li><span class="grow">{{ group.first | long_day }}{% if group.last != group.first %} to {{ group.last | long_day }}{% endif %}{% if group.note %} <span class="soft">{{ group.note }}</span>{% endif %}</span><form method="post" action="/plan/days/delete"><input type="hidden" name="first" value="{{ group.first }}"><button class="plain" name="last" value="{{ group.last }}">Remove<span class="visually-hidden"> {{ group.first | long_day }}</span></button></form></li>{% endfor %}</ul>{% endif %}
+<form method="post" action="/plan/days" class="row">
+  <p><label for="first">First day</label><input id="first" name="first" type="date" required value="{{ typed.first }}"></p>
+  <p><label for="last">Last day</label><input id="last" name="last" type="date" value="{{ typed.last }}"></p>
+  <p><label for="note">What for</label><input id="note" name="note" value="{{ typed.note }}"></p>
+  <button class="outline">Add days off</button>
+</form>
+</div>
+{% endblock %}

@@ -6,7 +6,7 @@
 <section class="band"><div class="wrap">
   <p class="path"><a href="/courses/{{ course.id }}">{{ course.name }}</a> / <a href="/units/{{ unit.id }}">Unit {{ unit.number }}</a></p>
   <h1>{{ topic.title }}</h1>
-  <p>{{ level(state) }} About {{ minutes }} minutes.</p>
+  <p>{{ level(state) }} About {{ minutes }} minutes{{ ", an estimate" if estimate else ", by your own times" }}.</p>
 </div></section>
 <div class="wrap two">
   <section>
@@ -27,6 +27,7 @@
       <button class="outline" name="result" value="weak"><strong>Weak</strong> I needed the answer</button>
       <button class="outline" name="result" value="shaky"><strong>Shaky</strong> Right, but slow or with a slip</button>
       <button class="outline" name="result" value="solid"><strong>Solid</strong> Right, without help</button>
+      <p class="when"><span>When?</span> <label><input class="tick" type="radio" name="day" value="today" checked> Today</label> <label><input class="tick" type="radio" name="day" value="yesterday"> Yesterday</label></p>
       <p><label for="minutes">Minutes it took</label><input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ minutes }}"></p>
     </form>
     {% if checks %}
