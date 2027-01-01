@@ -72,7 +72,15 @@ class Task(NamedTuple):
     test: Test
     marks: Fraction  # about what the topic is worth in that test, out of 100
     guessed: bool
-    value: Fraction  # decides the order
+    weakness: Fraction
+    need: Fraction
+    turn: int
+    days: int
+
+    @property
+    def value(self) -> Fraction:
+        """Decides the order."""
+        return self.marks * self.weakness * self.need / self.turn / self.days
 
 
 class Later(NamedTuple):
@@ -157,7 +165,7 @@ def make_tasks(course: Course, today: date) -> list[Task]:
         turn = 1 + min(len(topic.checks), MOST_SITTINGS)
         tasks.append(Task(
             course.id, topic, now, MINUTES[now], test, worth, test.weight is None,
-            worth * WEAKNESS[now] * course.need / turn / days_to(test, today)))
+            WEAKNESS[now], course.need, turn, days_to(test, today)))
     return tasks
 
 

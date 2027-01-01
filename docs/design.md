@@ -116,6 +116,8 @@ Three looks were weighed. The line map worked, but felt bare in use. "Highlighte
 - **Colours** belong to the course's place in the semester file. Eight flat colours, the same in light and dark, always with dark text. Neighbours are checked for colour-blind readers. A course is always named on or beside its colour. A ninth course and later ones are grey.
 - **Started** is a filled block, **not started** a dashed one. The word or a tick says it too, so colour is never the only sign.
 - **Marks** stand up like a tank out of 100: earned fills from the bottom, lost pushes down from the top, and a dashed line shows where the top grade starts. On one course the same sums lie down as a bar.
+- **The folded corner** on Today turns the page over and shows the working behind the first topic. It is a `details` element with CSS, no script.
+- **The gauge** beside the title fills with the minutes done today.
 - **Dark violet** is for the countdown, the main button and what is next.
 - **Type** is Gabarito, stored in the repo.
 - Light and dark follow the device. There is no switch.

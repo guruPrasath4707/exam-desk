@@ -1,114 +1,82 @@
+<img src="docs/images/banner.webp" alt="Exam Desk. One plan a day: what to practise, what to revise, and what to skip.">
+
 # Exam Desk
 
-A personal exam preparation app: internal marks tracker, question bank and mock papers.
+A study coach for one student with too many courses and one free hour. Tell it when your tests are and how you did, and it says what to study today, for how long, and why.
 
-Built so far: login, courses, units, backups, marks, material library, daily plan. The plan is in [docs/design.md](docs/design.md).
+It runs on your own laptop, and your phone can reach it too. There is no account and no tracking, and your marks stay on your machine.
 
-## Access
+<img src="docs/images/today.webp" alt="The Today page: one topic to practise now, the next one beside it, and a warning that time is short">
 
-The code is visible here, but no licence to use it is granted.
-If you want to use it, ask the owner first by opening an issue.
-The fonts in `exam_desk/static/fonts/` are not ours. Gabarito and STIX Two Math have their own licence, the SIL Open Font License, in the `OFL` files there.
+<p align="center">
+  <img src="docs/images/phone-today.webp" width="23%" alt="Today on a phone">
+  <img src="docs/images/phone-topic.webp" width="23%" alt="A topic with three buttons: weak, shaky, solid">
+  <img src="docs/images/phone-courses.webp" width="23%" alt="A grid of every unit of every course">
+  <img src="docs/images/phone-marks.webp" width="23%" alt="Marks as tanks, with a line where the top grade starts">
+</p>
 
-Study material, marks and keys are not stored in this repository.
+<p align="center"><sub>Today, one topic, all courses, marks. The semester in these pictures is invented.</sub></p>
 
-## Set up
+## What it does
+
+- **Plans your day.** 30 to 60 minutes, one topic first, and a list of what to skip for now.
+- **Asks for one tap.** Weak, shaky or solid. That decides when a topic comes back.
+- **Warns you early.** If the time will not do, it says so while you can still change that, and how many minutes a day would.
+- **Gives every test a target.** After each result the next target moves, and so does the plan.
+- **Shows what you know.** One small bar per topic, for every unit of every course.
+- **Keeps your material together.** Files, links and notes by unit, each with its source and page.
+- **Starts a new semester from one file.** No code to change.
+- **Looks after itself.** A backup every day, and a second copy on a USB drive if you want one.
+
+## Why this topic?
+
+Fold back the corner of the page, and it shows the working.
+
+<img src="docs/images/why.webp" alt="The back of the page: marks times weakness times need, divided by turn and days">
+
+Marks and weakness push a topic up, and a near test does too. Each repeat counts a little less, so no topic is forgotten.
+
+That last rule came from a mistake. Every test passed, but over 25 simulated days the plan kept repeating four topics and ignored whole courses. It also said there was "enough time" when a third of the topics were never touched. Both are fixed, and a small version of the simulation now runs with the other tests.
+
+## Set it up
 
 You need Python 3.11 or newer.
 
-1. Make an environment and install the libraries.
+1. Install the libraries.
 
-   Windows:
-
-   ```
-   py -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements-dev.txt
+   ```bash
+   pip install -r requirements.txt
    ```
 
-   Linux or macOS:
+2. Copy `.env.example` to `.env` and fill in the two secrets.
+3. Load the example semester, then start the app.
 
-   ```
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements-dev.txt
-   ```
-
-2. Copy `.env.example` to `.env` and fill in the two secrets. The app will not start without them.
-3. Put your semester file in `data/semesters/`. Start from `examples/semester-example.yaml`.
-4. Load it, then start the app.
-
-   ```
-   python -m exam_desk load-semester data/semesters/your-file.yaml
+   ```bash
+   python -m exam_desk load-semester examples/semester-example.yaml
    python -m exam_desk
    ```
 
-5. Open <http://localhost:8000>.
+4. Open <http://localhost:8000>.
 
-The semester file can also hold the test dates (`test_windows`). They drive the countdown on the Today page.
+The [setup guide](docs/setup.md) covers your own semester, your phone, backups and restoring.
 
-It can hold marking schemes and what each test covers too, so a new semester needs only its file. Set the old semester's `status` to `past`.
+## Documentation
 
-After changing the semester file, run `load-semester` again. It adds and updates, and never deletes.
+- [Setup guide](docs/setup.md): every step, the phone, and backups.
+- [How it works](docs/how-it-works.md): the code, explained phase by phase.
+- [Design](docs/design.md): the rules behind the plan and the marks, and what was decided against.
 
-## Study material
+## Development
 
-Put files in `sources-private/<course code>/unit-<n>/`, for example `sources-private/EX101T/unit-1/`. Open the unit in the app and it offers to list them. You can also upload from the phone.
-
-Notes are imported from a text where every point ends in its file and page. The Import page of a unit shows how to write one.
-
-## Updating
-
-After `git pull`, install the libraries again, because an update can need new ones:
-
-```
+```bash
 pip install -r requirements-dev.txt
-```
-
-## Phone
-
-The app only accepts connections from the laptop itself. Tailscale brings the phone in.
-
-1. Install Tailscale on both devices and log in to the same account.
-2. Turning on HTTPS publishes the laptop's Tailscale machine name in a public list. Rename the machine first if its name says anything about you.
-3. On the laptop:
-
-   ```
-   tailscale serve --bg 8000
-   ```
-
-4. Open the `https://...ts.net` address it prints on the phone.
-
-Use `serve`, never `funnel`: `funnel` would put the app on the public internet.
-
-## Backups
-
-On the first use of each day the app updates `data/backups/`:
-
-- `files/current/` is a complete copy of `sources-private/` and `data/semesters/`. It never expires.
-- `files/deleted/` keeps files you deleted or replaced for 14 days.
-- `daily/` keeps the last 14 copies of the database.
-
-Set a second folder on the Backup page, for example a USB drive. It gets the same complete copy. The app refuses a folder that holds another install's backup, and changes nothing in it.
-
-Moving to a new laptop? Restore first, then set the second folder.
-
-If more than half of your files vanish at once, their copies are kept and every page warns you. Put the files back, or delete the copies from `files/current/` in each backup folder if you meant it.
-
-"Back up now" makes one zip with everything. These zips are never deleted for you, so clear old ones when they take too much space.
-
-`.env` is in no backup. Keep your access key somewhere safe.
-
-To restore, stop the app and move `data/exam_desk.db` away. Then give it a backup folder or a zip:
-
-```
-python -m exam_desk restore path/to/backup
-```
-
-To get back one file, copy it by hand from `files/current/` or `files/deleted/`.
-
-## Tests
-
-```
 python -m pytest
 ```
+
+Python, FastAPI, Jinja2 and SQLite, with plain SQL and plain CSS. No JavaScript: the Content-Security-Policy allows no scripts, so even the folding corner is CSS.
+
+## Licence
+
+The code is here to read, but no licence to use it is granted. If you want to use it, open an issue and ask first.
+
+The fonts are not ours. Gabarito and STIX Two Math are under the SIL Open Font License, in the `OFL` files in `exam_desk/static/fonts/`.

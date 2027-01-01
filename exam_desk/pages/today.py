@@ -91,7 +91,8 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
         "outlook": plan.outlook(courses, today, minutes, done_minutes),
         "tests": {c.id: plan.next_test(c, today) for c in courses},
         "left_out": {key: reason for key, reason in left_out.items() if reason},
-        "done": sum(done.values()), "done_minutes": done_minutes}
+        "done": sum(done.values()), "done_minutes": done_minutes,
+        "full": min(100, round(done_minutes * 100 / minutes))}
 
 
 # --- Today

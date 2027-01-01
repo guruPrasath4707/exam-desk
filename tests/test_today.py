@@ -231,3 +231,30 @@ def test_the_grid_agrees_with_the_plan_after_a_test_below_target(owner, example,
     rate(owner, LEAF)
     score(owner, config, "30")
     assert "0 of 2 solid, 1 shaky" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", cell(owner)))
+
+
+# --- The folded corner: the working behind the first task
+
+def test_the_corner_shows_the_working_of_the_first_task(owner, example):
+    scheme(owner)
+    html = owner.get("/").text
+    back = words(type("R", (), {"text": re.search(r'<details class="corner">.*?</details>', html, re.S)[0]}))
+    assert "Why this one?" in back and "Kinds of leaf" in back
+    # 25 marks shared by 2 topics, never practised, 25 days left: 12.5 x 1 x 1 / 1 / 25.
+    assert "12.5 × 1 × 1 ÷ 1 ÷ 25 = 0.5" in back
+    assert "Drying" in back  # the runner-up
+
+
+def test_no_corner_without_a_task(owner, example, config):
+    with db.open_db(config.db_path) as con:
+        con.execute("DELETE FROM topic")
+    assert 'class="corner"' not in owner.get("/").text
+
+
+def test_the_gauge_fills_with_the_minutes_done_today(owner, example):
+    assert 'aria-label="0 of 45 minutes done today"' in owner.get("/").text
+    rate(owner, LEAF, minutes="18")
+    html = owner.get("/").text
+    assert 'aria-label="18 of 45 minutes done today"' in html and "height:40%" in html
+    rate(owner, DRYING, minutes="60")
+    assert "height:100%" in owner.get("/").text  # never more than full

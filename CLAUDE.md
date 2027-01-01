@@ -12,6 +12,7 @@ This file is public. Never put marks, names, campus or other personal details in
 ## Safety
 - The repo is public. Never commit keys, `.env`, databases, marks, study material, past papers, `data/` or `sources-private/`.
 - Before every commit, run `git status` and read the file list. Ask before pushing.
+- Commits carry only the owner's name: set `user.name` and `user.email` from the owner's own commits. No AI co-author lines, session links or generated-by notes.
 - One owner login, checked on the server. The key is `EXAM_DESK_ACCESS_KEY`, compared in constant time, failed tries rate limited. Cookies are signed with `EXAM_DESK_SESSION_SECRET`. Refuse to start if either is empty.
 - Every page and file needs the login. New routes are locked by default.
 - Never listen on all interfaces. No public hosting.

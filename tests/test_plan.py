@@ -225,3 +225,12 @@ def test_outlook_says_when_it_only_counts_started_units():
 
 def test_no_outlook_without_tests():
     assert plan.outlook([course("a", [topic("x")], [])], TODAY, 45) is None
+
+
+# --- The working behind a task
+
+def test_a_task_carries_its_working_and_it_adds_up():
+    a = course("a", [topic("x", "u1", (-9, "weak"), (-5, "shaky")), topic("y")], [test_(day=8, weight=12)], need=F(6, 5))
+    task = next(t for t in make([a]).now if t.topic.id == "x")
+    assert (task.marks, task.weakness, task.need, task.turn, task.days) == (6, F(3, 5), F(6, 5), 3, 8)
+    assert task.value == task.marks * task.weakness * task.need / task.turn / task.days

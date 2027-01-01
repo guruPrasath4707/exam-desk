@@ -52,6 +52,32 @@
 {% endfor %}
 {% endmacro %}
 
+{% macro gauge(semester) %}
+<div class="gauge" role="img" aria-label="{{ semester.done_minutes }} of {{ semester.minutes }} minutes done today"><span style="height:{{ semester.full }}%"></span><b>{{ semester.done_minutes }}<small>of {{ semester.minutes }} min</small></b></div>
+{% endmacro %}
+
+{% macro corner(semester, plan) %}
+{# The page's own corner, folded. Opening it shows the sum that put this topic first. No script. #}
+{% set task = plan.now[0] %}
+{% set others = (plan.now[1:] + plan.waiting)[:3] %}
+<details class="corner">
+  <summary><span class="shut">Why this one?</span><span class="open">Turn back</span></summary>
+  <div class="back">
+    <h2>The working</h2>
+    <p>{{ task.topic.title }} brings the most for the time it takes today.</p>
+    <dl>
+      <div><dt>Marks</dt><dd>{{ task.marks | show }}</dd><dd>its share of {{ task.test.name }}{% if task.guessed %}, a guess{% endif %}</dd></div>
+      <div><dt>× weakness</dt><dd>{{ task.weakness | show }}</dd><dd>{{ {"new": "never practised"}.get(task.state, task.state) }}</dd></div>
+      <div><dt>× need</dt><dd>{{ task.need | show }}</dd><dd>{{ "the last test was below target" if task.need > 1 else "on target so far" }}</dd></div>
+      <div><dt>÷ turn</dt><dd>{{ task.turn }}</dd><dd>{{ "first sitting" if task.turn == 1 else "repeats bring less" }}</dd></div>
+      <div><dt>÷ days</dt><dd>{{ task.days }}</dd><dd>until {{ task.test.name }}</dd></div>
+    </dl>
+    <p class="sum">{{ task.marks | show }} × {{ task.weakness | show }} × {{ task.need | show }} ÷ {{ task.turn }} ÷ {{ task.days }} = <b>{{ task.value | show }}</b></p>
+    {% if others %}<p>Next in line: {% for other in others %}{{ other.topic.title }} {{ other.value | show }}{{ ", " if not loop.last }}{% endfor %}. A second topic from the same course counts a little less on the same day.</p>{% endif %}
+  </div>
+</details>
+{% endmacro %}
+
 {% block main %}
 {% for semester in semesters %}
 {% set head = "h1" if loop.first else "h2" %}
@@ -65,10 +91,10 @@
     <{{ head }}>{{ task.topic.title }}</{{ head }}>
     <span class="why">{{ why(task) }}</span>
     <span class="go">Start, about {{ task.minutes }} minutes</span>
-  </a></div>
+  </a>{{ gauge(semester) }}{{ corner(semester, plan) }}</div>
   {% else %}
   <div class="now idle">
-    {% if semester.done %}<{{ head }}>Done for today</{{ head }}><p class="why">{{ "What is left does not fit in your time. It moves to tomorrow." if plan.waiting else "Nothing else is due." }} Go and build something.</p>
+    {% if semester.done %}<{{ head }}>Done for today</{{ head }}><p class="why">{{ "What is left does not fit in your time. It moves to tomorrow." if plan.waiting else "Nothing else is due." }} Go and build something.</p>{{ gauge(semester) }}
     {% elif plan.waiting or plan.later %}<{{ head }}>Nothing due today</{{ head }}><p class="why">Your next topic comes back on {{ (plan.later[0].day if plan.later else today) | long_day }}.</p>
     {% else %}<{{ head }}>No plan yet</{{ head }}><p class="why">A plan needs courses with topics and a coming test. See below what is missing.</p>{% endif %}
   </div>
