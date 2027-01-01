@@ -265,6 +265,7 @@ def test_own_times_replace_the_estimate_after_five_sittings():
     assert plan.own_times(four) == (plan.MINUTES, set())
     times, own = plan.own_times(four + [[("weak", 200), ("solid", 12)]])  # the median ignores the odd one
     assert times == {**plan.MINUTES, "new": 30} and own == {"new"}
+    assert plan.own_times([[("weak", 2)]] * 9)[0]["new"] == 10  # hasty ratings: never below half
     assert plan.own_times([[("weak", 0)]] * 9)[1] == set()  # 0 minutes says nothing
     assert plan.until_ready("new", times) == 30 + 15 + 10 and plan.until_ready("shaky", times) == 25
 

@@ -10,6 +10,7 @@
 </div></section>
 <div class="wrap two">
   <section>
+    <p class="stakes">{% if task %}Worth about {{ task.marks | round_to_1 }} marks in {{ task.test.name }}{% if task.guessed %}, a guess without a marking scheme{% endif %}.{% else %}Not in the next test.{% endif %}{% if news and news.part and news.target is not none %} <strong>Aim for {{ news.target }} of {{ news.part.maximum | show }} in {{ news.part.name }}.</strong>{% endif %}{% if news %} {% if news.possible %}You can still lose {{ news.room | show }} marks in all and get O.{% else %}O is not possible{% if news.aim %}, the best left is {{ news.aim.letter }}{% endif %}.{% endif %}{% endif %}</p>
     <form method="post" action="/topics/{{ topic.id }}/start"><button class="big-go">Start, about {{ minutes }} minutes</button></form>
     <p class="soft">{% if state in ("shaky", "solid") %}You recall it first, then compare.{% else %}You read it, close it, recall it, then compare.{% endif %}{% if missed %} You missed {{ missed }} point{{ "" if missed == 1 else "s" }} last time.{% endif %}</p>
     <h2>Your files</h2>

@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the inbox and the week were built on 1 January 2027 and wait for the owner to use them. Next: Phase 3, the question bank, which brings questions into the sitting.
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the inbox and the week were built on 1 January 2027, deadlines and honest time on 2 January. They wait for the owner to use them. Next: Phase 3, the question bank, then attempts (Phase 4).
 
 ## What it is for
 
@@ -71,6 +71,7 @@ regulation > semester > course > unit > topic
 | answer_checklist | mark value, text, source |
 | grade | letter, lowest mark, source |
 | setting | daily minutes, minutes per weekday, second backup folder |
+| deadline, step, step_work | the date of a part, its steps with minutes, the work on them |
 | day_plan | a day with other minutes than usual; 0 is a day off |
 
 **Status** is always one of: unchecked, checked by me, confirmed by faculty.
@@ -106,6 +107,7 @@ regulation > semester > course > unit > topic
 | Mistakes | 4 | Failed and partial attempts with reasons |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
 | Add material | 1 January 2027 | The inbox: what the app read from each file, and where it goes |
+| Deadline | 2 January 2027 | One part: date, steps, work so far |
 | Your time | 2 January 2027 | Minutes per weekday, days off |
 | Topic | Daily plan | Start a sitting, its files, the rating, what you rated before |
 | Test | Daily plan | One test window: the day and units of every course on one page |
@@ -222,7 +224,7 @@ Each task taken makes its course a quarter less urgent for that day, which mixes
 
 **Your time.** The page "Your time" holds minutes per weekday and days off. The plan and the time check use the real minutes of each day. "One more topic" on the finished page makes room for today only.
 
-**Own times.** Once you have five sittings on topics of one kind (new, weak, shaky, solid), the median of your own minutes replaces the estimate. Until then the pages say "estimate".
+**Own times.** Once you have five sittings on topics of one kind (new, weak, shaky, solid), the median of your own minutes replaces the estimate, but never with less than half of it. Until then the pages say "estimate".
 
 **When a topic comes back:** weak after 1 day, shaky after 2, solid after 3, 7, 14 and 30 days in a row. Never later than half the days left to the test, rounded down, at least 1. Several ratings on one day count as one step, and the last one wins.
 
@@ -233,6 +235,16 @@ Each task taken makes its course a quarter less urgent for that day, which mixes
 **Is there enough time?** A new or weak topic is taken as 45 minutes until ready (learn 20, repeat 15, revise 10), shaky as 25, solid as 10 if it comes back before the test. The page compares this with your minutes for each coming test and warns about the tightest. These are estimates, not measurements.
 
 A simulation decided two of these numbers. With 30 minutes until ready, the page said "enough time" although a third of the topics were never touched. Without "turn", four topics with many marks crowded out two whole courses.
+
+### Deadlines
+
+Every ungraded part of a scheme that is neither a unit test nor the paper can have a date and steps: projects, practicals, reports, CLA-2.
+
+- A step is one line with its minutes. You log work on it and say if it is finished. Its rest is the estimate minus the work, but at least 10 minutes.
+- Only the first open step of a part is planned, at most 30 minutes before something else may have its turn. Under 15 minutes it waits for the next day.
+- **Order** = marks x need / spare days. The marks are the part's weight by the share of its minutes. The spare days are the days until it is due, minus the days that its own work takes. So a project of 20 hours moves up weeks before its date, and a report of one hour does not.
+- Steps and topics share the same minutes, and the time check adds both up.
+- A part without a date is listed with "No date yet". An overdue part stays until its mark is entered.
 
 ### Targets and what happens after a test
 

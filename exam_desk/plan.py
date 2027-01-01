@@ -164,7 +164,8 @@ def own_times(histories: list[list[tuple[str, int]]]) -> tuple[dict[str, int], s
             if minutes:
                 seen[before].append(minutes)
             before = result
-    own = {state: min(90, max(5, round(median(m) / 5) * 5))
+    # Never below half the estimate: a few hasty ratings must not promise time that is not there.
+    own = {state: min(90, max(math.ceil(MINUTES[state] / 10) * 5, round(median(m) / 5) * 5))
            for state, m in seen.items() if len(m) >= ENOUGH_TIMES}
     return {**MINUTES, **own}, set(own)
 

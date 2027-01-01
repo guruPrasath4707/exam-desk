@@ -13,7 +13,7 @@
 <h2>Days off</h2>
 <p>For a hackathon, travel or a festival. The plan rests, and the time check counts without these days.</p>
 {% if off %}<ul class="rows">{% for group in off %}<li><span class="grow">{{ group.first | long_day }}{% if group.last != group.first %} to {{ group.last | long_day }}{% endif %}{% if group.note %} <span class="soft">{{ group.note }}</span>{% endif %}</span><form method="post" action="/plan/days/delete"><input type="hidden" name="first" value="{{ group.first }}"><button class="plain" name="last" value="{{ group.last }}">Remove<span class="visually-hidden"> {{ group.first | long_day }}</span></button></form></li>{% endfor %}</ul>{% endif %}
-<form method="post" action="/plan/days" class="row">
+<form method="post" action="/plan/days" class="row dates-off">
   <p><label for="first">First day</label><input id="first" name="first" type="date" required value="{{ typed.first }}"></p>
   <p><label for="last">Last day</label><input id="last" name="last" type="date" value="{{ typed.last }}"></p>
   <p><label for="note">What for</label><input id="note" name="note" value="{{ typed.note }}"></p>

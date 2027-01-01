@@ -176,7 +176,7 @@ def one_more(request: Request):
 
 @router.get("/topics/{topic_id}")
 def show_topic(request: Request, topic_id: str):
-    config = request.app.state.config
+    config, today = request.app.state.config, request.app.state.today()
     with db.open_db(config.db_path) as con:
         topic = get_topic(con, topic_id)
         unit, course = get_unit(con, topic["unit_id"])
@@ -187,7 +187,9 @@ def show_topic(request: Request, topic_id: str):
         points = get_points(con, topic_id)
         checks = get_checks(con, topic_id)
         times, own = get_times(con)
-    return page(request, "topic.html", topic=topic, unit=unit, course=course, state=now, files=files,
+        task = next((t for t in plan.make_tasks(sheet.plan, today) if t.topic.id == topic_id), None)
+        news = course_news(course, sheet, today, get_grades(con)[0])
+    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, files=files,
                 notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
 
 

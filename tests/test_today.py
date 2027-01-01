@@ -142,6 +142,15 @@ def test_the_topic_page_says_what_to_do_and_what_the_ratings_mean(owner, example
     assert "No files for this unit yet" in page
 
 
+def test_the_topic_page_shows_its_marks(owner, example, config):
+    assert "a guess without a marking scheme" in words(owner.get(f"/topics/{LEAF}"))
+    scheme(owner)
+    page = words(owner.get(f"/topics/{LEAF}"))
+    assert "Worth about 12.5 marks in Test 1. Aim for 46 of 50 in Unit test 1. You can still lose 9 marks" in page
+    score(owner, config, "20")
+    assert "O is not possible, the best left is A+" in words(owner.get(f"/topics/{LEAF}"))
+
+
 # --- What a test covers
 
 def test_setting_what_a_test_covers_changes_the_plan(owner, example, config):
