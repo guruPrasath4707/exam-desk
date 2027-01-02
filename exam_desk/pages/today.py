@@ -17,6 +17,7 @@ from ..render import page
 from .courses import semester_view
 from .marks import get_grades
 from .sheets import Sheet, get_budget, get_checks, get_times, get_windows, is_test, read_sheet
+from .attempts import questions_on
 from .sitting import get_files, get_points, get_topic, open_sitting, save_check, step_of
 from .units import get_unit
 
@@ -70,6 +71,10 @@ DONE = """
         UNION ALL
         SELECT worked_on, step_work.minutes, course_id FROM step_work
             JOIN step ON step.id = step_id JOIN mark_component ON mark_component.id = component_id
+        UNION ALL  -- questions without a topic give no rating, but they took time
+        SELECT started_on, attempt.minutes, course_id FROM attempt
+            JOIN question ON question.id = question_id JOIN unit ON unit.id = question.unit_id
+            WHERE attempt.result IS NOT NULL AND attempt.check_id IS NULL AND attempt.minutes IS NOT NULL
     ) AS done JOIN course ON course.id = done.course_id
 """
 
@@ -118,7 +123,8 @@ def today_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -> d
 def what_waits(con: sqlite3.Connection, sources, topic_id: str) -> dict:
     """What the first sitting of the day can use."""
     topic = get_topic(con, topic_id)
-    return {"points": len(get_points(con, topic_id)), "files": len(get_files(con, sources, topic))}
+    return {"points": len(get_points(con, topic_id)), "files": len(get_files(con, sources, topic)),
+            "question": next(iter(questions_on(con, topic_id)), None)}
 
 
 def just_saved(con: sqlite3.Connection, check_id: int, since: str) -> sqlite3.Row | None:
@@ -184,13 +190,13 @@ def show_topic(request: Request, topic_id: str):
         sheet = read_sheet(con, course["id"], windows)
         now = plan.state(next(t for t in sheet.plan.topics if t.id == topic_id))
         files = get_files(con, config.sources_dir, topic)
-        points = get_points(con, topic_id)
+        points, questions = get_points(con, topic_id), questions_on(con, topic_id)
         checks = get_checks(con, topic_id)
         times, own = get_times(con)
         task = next((t for t in plan.make_tasks(sheet.plan, today) if t.topic.id == topic_id), None)
         news = course_news(course, sheet, today, get_grades(con)[0])
     return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, files=files,
-                notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
+                questions=questions, notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
 
 
 @router.post("/topics/{topic_id}/check")

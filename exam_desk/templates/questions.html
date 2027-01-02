@@ -8,7 +8,8 @@
   <p class="soft">{{ q.marks }} mark{{ "" if q.marks == 1 else "s" }}{% if q.type %}, {{ q.type }}{% endif %}{% if q.topic %}. {{ q.topic }}{% else %}. No topic{% endif %}</p>
   <div class="prose">{{ drawn[q.id] }}</div>
   <p class="about"><span class="soft">{{ origin(q) }}</span> <span class="status{% if q.status != "unchecked" %} good{% endif %}">{{ q.status | capitalize }}</span>{% if not q.answered %} <strong>Answer missing</strong>{% endif %} <a href="/questions/{{ q.id }}">Edit<span class="visually-hidden"> this question</span></a></p>
-  {% if q.wrong_reason %}<p>Wrong: {{ q.wrong_reason }}</p>{% endif %}
+  {% if q.wrong_reason %}<p>Wrong: {{ q.wrong_reason }}</p>
+  {% else %}<form method="post" action="/questions/{{ q.id }}/try" class="about"><button class="outline">{{ "Try again" if q.last_result else "Try it" }}</button> <span>{{ {"full": "Last time: all of it", "partial": "Last time: a part", "failed": "Last time: not really"}.get(q.last_result, "Never tried") }}</span></form>{% endif %}
 </li>
 {% endmacro %}
 

@@ -193,6 +193,14 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .onward { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.4rem; margin-top: 1.4rem !important; }
 .onward button:not(.plain), .big-go { padding: .85rem 1.5rem; font-size: 1.12rem; font-weight: 700; }
 .recall { max-width: 48rem; } .recall > * + * { margin-top: 1rem; } .recall textarea { font-size: 1.12rem; }
+.ask { max-width: 48rem; padding: 1rem 1.2rem 1.1rem; color: var(--on-field); background: color-mix(in srgb, var(--field) 30%, #fff); border-radius: 1rem; }
+.ask .soft { color: inherit; } .ask .prose { font-size: 1.18rem; }
+.choices { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; margin: 1.3rem 0 0; max-width: none; } .choices legend { width: 100%; color: var(--ink); font-weight: 700; }
+.choices label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 500; }
+/* Nothing was lost, so there is nothing to explain. */
+form:has([name=said][value=full]:checked):not(:has([name=key]:not(:checked))) .lost-why { display: none; }
+.wish { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: 1rem !important; } .wish select { width: auto; }
+.had label p { display: inline; }
 .wrote { padding: 1rem 1.2rem; white-space: pre-wrap; background: var(--pale); border-radius: 1rem; }
 .had > li, .inbox > li { display: flex; align-items: flex-start; gap: .9rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
 .had label, .inbox label { cursor: pointer; } .had div, .inbox .grow { flex: 1; min-width: 0; }
@@ -263,7 +271,7 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .holds li:last-child { border-bottom: 2px solid var(--rule); }
 .holds h3 a { text-decoration: none; } .holds h3 a:hover { text-decoration: underline; }
 .holds p { margin-top: .2rem; }
-.two { display: grid; gap: 2.5rem; margin-top: 1.8rem; }
+.two { display: grid; gap: 2.5rem; margin-top: 1.8rem; } .two > * { min-width: 0; }
 .two section > .route.small { margin: .9rem 0 2rem; }
 .route.small li { position: relative; padding: 0 0 .7rem 1.9rem; }
 .route.small .dot { position: absolute; left: .15rem; top: .4rem; width: .75rem; height: .75rem; border: 2px solid var(--ink); border-radius: 50%; }

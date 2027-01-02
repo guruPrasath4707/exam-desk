@@ -85,7 +85,9 @@ def show_picture(request: Request, image_id: int):
 
 LIST = """
     SELECT question.*, topic.title AS topic, (answer IS NOT NULL) AS answered,
-        (SELECT count(*) FROM key_point WHERE question_id = question.id) AS key_points
+        (SELECT count(*) FROM key_point WHERE question_id = question.id) AS key_points,
+        (SELECT result FROM attempt WHERE question_id = question.id AND result IS NOT NULL
+            ORDER BY started_at DESC, id DESC LIMIT 1) AS last_result
     FROM question LEFT JOIN topic ON topic.id = question.topic_id
 """
 

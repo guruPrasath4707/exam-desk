@@ -95,7 +95,7 @@
 {% set first = task.state in ("shaky", "solid") %}
 <ol class="plan-steps">
   {% if not first %}<li><b>Read</b> {% if h.points %}{{ count(h.points, "note", "notes") }}{% if h.files %}, {% endif %}{% endif %}{% if h.files %}{{ count(h.files, "file", "files") }}{% endif %}{% if not h.points and not h.files %}your book or class notes{% endif %}</li>{% endif %}
-  <li><b>Recall</b> without looking</li>
+  <li><b>Recall</b> {% if h.question %}and answer a question for {{ h.question.marks }} mark{{ "" if h.question.marks == 1 else "s" }}{% else %}without looking{% endif %}</li>
   <li><b>Compare</b> {% if h.points %}point by point{% else %}with {{ "your files" if h.files else "your book" }}{% endif %}</li>
 </ol>
 {% endmacro %}

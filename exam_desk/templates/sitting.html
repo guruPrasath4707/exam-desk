@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "parts.html" import level, file_row %}
 {% from "material_parts.html" import cite %}
+{% from "attempt_parts.html" import question_block, answer_block, judge_fields, wish_field %}
 {% block title %}{{ topic.title }}: {{ step }}{% endblock %}
 
 {% macro go(to, text, style="") %}<form method="post" action="/sittings/{{ sitting.id }}/step"><button name="to" value="{{ to }}"{% if style %} class="{{ style }}"{% endif %}>{{ text }}</button></form>{% endmacro %}
@@ -22,6 +23,7 @@
 <div class="timer" aria-hidden="true"><span style="animation-duration:{{ planned * 60 }}s;animation-delay:-{{ [elapsed, planned * 60] | min }}s"></span></div>
 </section>
 <div class="wrap page">
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
 <p class="soft">Started at {{ started | clock }}. About {{ planned }} minutes{{ " (estimate)" if estimate else " by your own times" }}, so until {{ until | clock }}.</p>
 
 {% if step == "read" %}
@@ -40,10 +42,11 @@
 <form method="post" action="/sittings/{{ sitting.id }}/step" class="recall">
   <ol class="how">
     <li><label for="recalled">Write the main idea, the steps and the formulas.</label>{% if number %} Your notes hold {{ count(number, "point", "points") }}.{% endif %}</li>
-    <li>Solve one question on it, from your book or class work.</li>
+    <li>{% if attempt %}Then answer this question, here or on paper.{% else %}Solve one question on it, from your book or class work. The app has none on this topic yet.{% endif %}</li>
   </ol>
+  {% if attempt %}{{ question_block(question, question_html) }}{% endif %}
   <textarea id="recalled" name="recalled" rows="9" placeholder="Type here, or use paper and leave this empty.">{{ sitting.recalled }}</textarea>
-  <div class="onward"><button name="to" value="compare">{{ "Show my notes" if number else "Compare" }}</button> <button name="to" value="read" class="plain">{{ "Read it first" if state in ("shaky", "solid") else "Read it again" }}</button></div>
+  <div class="onward"><button name="to" value="compare">{{ "Show the answer" if attempt else "Show my notes" if number else "Compare" }}</button> <button name="to" value="read" class="plain">{{ "Read it first" if state in ("shaky", "solid") else "Read it again" }}</button></div>
 </form>
 
 {% else %}
@@ -55,14 +58,20 @@
   </section>
   <section>
   <form method="post" action="/sittings/{{ sitting.id }}/finish">
+    {% if attempt %}
+    {{ question_block(question, question_html) }}
+    {{ answer_block(answer_html) }}
+    {{ judge_fields(key_points, reasons, typed) }}
+    {{ wish_field(typed) }}
+    {% endif %}
     {% if points %}
-    <h2>Tick what you had</h2>
+    <h2>{{ "And from your notes" if attempt else "Tick what you had" }}</h2>
     <ul class="had">{% for point in points %}
-      <li><input class="tick" type="checkbox" id="had-{{ point.id }}" name="had" value="{{ point.id }}"><div><label for="had-{{ point.id }}"><span class="visually-hidden">I had point {{ loop.index }}</span></label>{{ point_text(point) }}</div></li>{% endfor %}
-      <li><input class="tick" type="checkbox" id="solved" name="solved" value="yes"><div><label for="solved">I solved a question on it without help</label></div></li>
+      <li><input class="tick" type="checkbox" id="had-{{ point.id }}" name="had" value="{{ point.id }}"{% if point.id in (typed.had or []) %} checked{% endif %}><div><label for="had-{{ point.id }}"><span class="visually-hidden">I had point {{ loop.index }}</span></label>{{ point_text(point) }}</div></li>{% endfor %}
+      {% if not attempt %}<li><input class="tick" type="checkbox" id="solved" name="solved" value="yes"><div><label for="solved">I solved a question on it without help</label></div></li>{% endif %}
     </ul>
-    <p class="soft">Everything ticked is solid. Half the points, or the question, is shaky. Less is weak.</p>
-    {% else %}
+    <p class="soft">{% if attempt %}What you leave open comes first the next time.{% else %}Everything ticked is solid. Half the points, or the question, is shaky. Less is weak.{% endif %}</p>
+    {% elif not attempt %}
     <h2>How did it go?</h2>
     <p class="soft">Compare with your file or book first.</p>
     <div class="rate">
@@ -71,8 +80,8 @@
       <button name="result" value="solid"><strong>Solid</strong> Right, without help</button>
     </div>
     {% endif %}
-    <p class="took"><label for="minutes">Minutes</label> <input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ minutes }}"> <span class="soft">Timed for you. Change it if you took a break.</span></p>
-    {% if points %}<div class="onward"><button>Save</button></div>{% endif %}
+    <p class="took"><label for="minutes">Minutes</label> <input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ typed.minutes if typed.minutes is defined else minutes }}"> <span class="soft">Timed for you. Change it if you took a break.</span></p>
+    {% if points or attempt %}<div class="onward"><button>Save</button></div>{% endif %}
   </form>
   </section>
 </div>

@@ -13,6 +13,10 @@
     <p class="stakes">{% if task %}Worth about {{ task.marks | round_to_1 }} marks in {{ task.test.name }}{% if task.guessed %}, a guess without a marking scheme{% endif %}.{% else %}Not in the next test.{% endif %}{% if news and news.part and news.target is not none %} <strong>Aim for {{ news.target }} of {{ news.part.maximum | show }} in {{ news.part.name }}.</strong>{% endif %}{% if news %} {% if news.possible %}You can still lose {{ news.room | show }} marks in all and get O.{% else %}O is not possible{% if news.aim %}, the best left is {{ news.aim.letter }}{% endif %}.{% endif %}{% endif %}</p>
     <form method="post" action="/topics/{{ topic.id }}/start"><button class="big-go">Start, about {{ minutes }} minutes</button></form>
     <p class="soft">{% if state in ("shaky", "solid") %}You recall it first, then compare.{% else %}You read it, close it, recall it, then compare.{% endif %}{% if missed %} You missed {{ missed }} point{{ "" if missed == 1 else "s" }} last time.{% endif %}</p>
+    <h2>Questions</h2>
+    {% if questions %}<p>{{ count(questions | length, "question", "questions") }} on this topic, {{ questions | selectattr("last_result", "none") | list | length }} never tried. Your sitting brings up the next one.</p>
+    <p><a class="button" href="/units/{{ unit.id }}/questions">See them</a></p>
+    {% else %}<div class="empty"><p><strong>No question on this topic yet.</strong> Use one from your book for now, and rate yourself.</p><p class="actions"><a class="button" href="/questions/import">Import questions</a> <a class="button" href="/units/{{ unit.id }}/questions/new">Write one</a></p></div>{% endif %}
     <h2>Your files</h2>
     {% if notes %}<p><a class="button" href="/units/{{ unit.id }}/notes">Read {{ count(notes, "note", "notes") }} on this topic</a></p>{% endif %}
     {% if files %}

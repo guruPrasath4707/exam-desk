@@ -65,7 +65,7 @@ regulation > semester > course > unit > topic
 | topic_check | topic, day, result (weak, shaky, solid), minutes |
 | sitting | topic, day, times of the three steps, what was typed, the rating it gave |
 | missed_point | sitting, note point: what was not recalled |
-| attempt | question, times, on paper or typed, text, result (full, partial, failed), why marks were lost |
+| attempt, attempt_point | question, sitting, times, what was typed, result (full, partial, failed), why marks were lost, the key points that were there |
 | mark_component | course, name, group (internal, paper), weight, maximum, score, date |
 | exam, exam_unit | course and test window, its own day, the units it covers |
 | answer_checklist | mark value, text, source |
@@ -104,7 +104,7 @@ regulation > semester > course > unit > topic
 | Import | 2, 3 | Preview first, then confirm |
 | Questions | 3 | A unit's questions without answers, import with preview |
 | Question | 3 | Add or edit one question |
-| Attempt | 4 | Question, your attempt, then answer and self-marking |
+| Attempt | 4 | Question, your attempt, then answer and self-marking. Also inside a sitting |
 | Mistakes | 4 | Failed and partial attempts with reasons |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
 | Add material | 1 January 2027 | The inbox: what the app read from each file, and where it goes |
@@ -186,8 +186,11 @@ Start opens a sitting of three steps: read, recall, compare. Recalling before lo
 
 - **Order:** a new or weak topic starts with reading. A shaky or solid one starts with recall, because reading first only feels like knowing.
 - **Hidden:** the recall page holds no notes at all, not even hidden ones. It says how many points there are.
+- **Question:** if the topic has questions, recalling brings one: never tried first, then failed, then the oldest. Its answer, key points and answer pictures are not in the page, and their addresses are refused until you go on.
+- **Result of a question:** full, partial or failed, and never better than the key points you ticked. If marks were lost you say why: did not know it, forgot a step, careless slip, ran out of time, misread it.
 - **Compare:** you tick each point you had. What you missed comes first the next time.
-- **Rating:** every point and a question solved without help is solid. Half the points, or the question, is shaky. Less is weak. Without the question a topic is never solid, because tests ask for solving.
+- **Rating with a question:** full is solid, partial is shaky, failed is weak. You can rate lower, not higher. One sitting gives one rating.
+- **Rating without one:** every point and a question solved elsewhere without help is solid. Half the points, or the question, is shaky. Less is weak. Without the question a topic is never solid, because tests ask for solving.
 - **No notes on the topic:** you compare with your file or book and choose the rating yourself.
 - **Minutes** are timed from Start, and you can correct them. Nothing else has to be typed.
 - An unfinished sitting stays open until the end of its day. Stopping it saves nothing.

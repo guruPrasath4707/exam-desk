@@ -222,6 +222,24 @@ def rate(had: int, points: int, solved: bool) -> str:
     return "shaky" if solved or 2 * had >= points else "weak"
 
 
+# What a try at a question says about its topic. You may rate lower, never higher.
+FROM_RESULT = {"full": "solid", "partial": "shaky", "failed": "weak"}
+LOW_TO_HIGH = ("weak", "shaky", "solid")
+
+
+def rate_question(result: str, wish: str | None = None) -> str:
+    suggested = FROM_RESULT[result]
+    return min(suggested, wish or suggested, key=LOW_TO_HIGH.index)
+
+
+def judge(said: str, had: int, points: int) -> str:
+    """The result of a try: what you said, but no better than the key points you ticked."""
+    if not points:
+        return said
+    ticked = "full" if had == points else "partial" if had else "failed"
+    return max(said, ticked, key=("full", "partial", "failed").index)
+
+
 # --- One course
 
 def next_test(course: Course, today: date) -> Test | None:

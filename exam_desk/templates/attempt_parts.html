@@ -1,0 +1,32 @@
+{# A question, its answer and how it went. Used on its own and inside a sitting. #}
+{% from "parts.html" import origin %}
+
+{% macro question_block(question, html) %}
+<div class="ask">
+  <p class="soft">{{ question.marks }} mark{{ "" if question.marks == 1 else "s" }}{% if question.type %}, {{ question.type }}{% endif %}. {{ origin(question) }}</p>
+  <div class="prose">{{ html }}</div>
+</div>
+{% endmacro %}
+
+{% macro answer_block(answer_html) %}
+<h2>The answer</h2>
+{% if answer_html %}<div class="prose answer">{{ answer_html }}</div>{% else %}<div class="empty"><p><strong>Answer missing.</strong> Compare with your book or class notes.</p></div>{% endif %}
+{% endmacro %}
+
+{% macro judge_fields(key_points, reasons, typed) %}
+{% if key_points %}
+<h3>Tick the key points you had</h3>
+<ul class="had">{% for point in key_points %}<li><input class="tick" type="checkbox" id="key-{{ point.id }}" name="key" value="{{ point.id }}"{% if point.id in (typed.key or []) %} checked{% endif %}><div><label for="key-{{ point.id }}">{{ point.body | markdown }}</label></div></li>{% endfor %}</ul>
+{% endif %}
+<fieldset class="choices"><legend>How much did you have?</legend>
+  {% for value, text in (("full", "All of it"), ("partial", "A part"), ("failed", "Not really")) %}<label><input class="tick" type="radio" name="said" value="{{ value }}" required{% if typed.said == value %} checked{% endif %}> {{ text }}</label>{% endfor %}
+</fieldset>
+<fieldset class="choices lost-why"><legend>If not all: where did the marks go?</legend>
+  {% for value, text in reasons.items() %}<label><input class="tick" type="radio" name="reason" value="{{ value }}"{% if typed.reason == value %} checked{% endif %}> {{ text }}</label>{% endfor %}
+</fieldset>
+{% endmacro %}
+
+{% macro wish_field(typed) %}
+<p class="wish"><label for="wish">Rate the topic lower?</label> <select id="wish" name="wish"><option value="">No, as it went</option>{% for value in ("shaky", "weak") %}<option value="{{ value }}"{% if typed.wish == value %} selected{% endif %}>At most {{ value }}</option>{% endfor %}</select></p>
+<p class="soft">All of it makes the topic solid, a part shaky, not really weak. You can rate lower, not higher.</p>
+{% endmacro %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "attempt_parts.html" import question_block, answer_block, judge_fields, wish_field %}
+{% block title %}Question{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }} sit">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/units/{{ unit.id }}/questions">{{ course.name }}, unit {{ unit.number }}</a></p>
+  <h1>{{ topic.title if topic else "Question" }}</h1>
+</div></section>
+<div class="wrap page">
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+{{ question_block(question, question_html) }}
+
+{% if not attempt.submitted_at %}
+<form method="post" action="/attempts/{{ attempt.id }}/submit" class="recall">
+  <label for="written">Your answer</label>
+  <textarea id="written" name="written" rows="10" placeholder="Type here, or use paper and leave this empty."></textarea>
+  <div class="onward"><button>I am done, show the answer</button></div>
+</form>
+
+{% else %}
+<div class="two compare">
+  <section><h2>What you wrote</h2>{% if attempt.written %}<p class="wrote">{{ attempt.written }}</p>{% else %}<p class="soft">Nothing typed. Take your paper.</p>{% endif %}</section>
+  <section>
+    {{ answer_block(answer_html) }}
+    {% if attempt.result %}
+    <p><strong>{{ {"full": "You had all of it", "partial": "You had a part", "failed": "You did not have it"}[attempt.result] }}</strong>{% if attempt.reason %}: {{ reasons[attempt.reason] | lower }}{% endif %}. {{ attempt.started_on | long_day }}, {{ attempt.minutes }} minutes.</p>
+    {% if key_points %}<ul class="rows">{% for point in key_points %}<li><strong>{{ "Had it" if point.id in had_keys else "Missed" }}</strong> <span class="grow">{{ point.body | markdown }}</span></li>{% endfor %}</ul>{% endif %}
+    <form method="post" action="/questions/{{ question.id }}/try"><button>Try it again</button></form>
+    {% else %}
+    <form method="post" action="/attempts/{{ attempt.id }}/finish">
+      {{ judge_fields(key_points, reasons, typed) }}
+      {% if topic %}{{ wish_field(typed) }}{% endif %}
+      <p class="took"><label for="minutes">Minutes</label> <input id="minutes" name="minutes" type="number" inputmode="numeric" min="0" max="600" required value="{{ typed.minutes if typed.minutes is defined else minutes }}"> <span class="soft">Timed for you.</span></p>
+      <div class="onward"><button>Save</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% if not attempt.result %}<form method="post" action="/attempts/{{ attempt.id }}/stop"><button class="plain">Stop without saving</button></form>{% endif %}
+</div>
+</div>
+{% endblock %}

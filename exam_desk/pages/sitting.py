@@ -13,6 +13,7 @@ from fastapi.responses import RedirectResponse
 
 from .. import db, plan
 from ..render import page
+from .attempts import Keys, Reason, Said, Wish, judge, questions_on, show_parts, start_attempt
 from .notes import files_by_name
 from .sheets import get_times, get_windows, read_sheet
 from .units import get_materials, get_row, get_unit
@@ -71,6 +72,17 @@ def step_of(sitting: sqlite3.Row) -> str:
     return "recall" if sitting["closed_at"] else "read"
 
 
+def get_attempt(con: sqlite3.Connection, sitting_id: int) -> sqlite3.Row | None:
+    """The question of this sitting, if its topic has one."""
+    return con.execute("SELECT * FROM attempt WHERE sitting_id = ?", (sitting_id,)).fetchone()
+
+
+def give_question(con: sqlite3.Connection, request: Request, sitting_id: int, topic_id: str) -> None:
+    """Once per sitting, when the notes are closed."""
+    if get_attempt(con, sitting_id) is None and (found := questions_on(con, topic_id)):
+        start_attempt(con, request, found[0]["id"], sitting_id)
+
+
 # --- The steps
 
 @router.post("/topics/{topic_id}/start")
@@ -89,11 +101,17 @@ def start(request: Request, topic_id: str):
             sitting_id = con.execute(
                 "INSERT INTO sitting (topic_id, started_on, started_at, closed_at) VALUES (?, ?, ?, ?)",
                 (topic_id, today, stamp, stamp if known else None)).lastrowid
+            if known:
+                give_question(con, request, sitting_id, topic_id)
     return RedirectResponse(f"/sittings/{sitting_id}", 303)
 
 
 @router.get("/sittings/{sitting_id}")
 def show_sitting(request: Request, sitting_id: int):
+    return sitting_page(request, sitting_id)
+
+
+def sitting_page(request: Request, sitting_id: int, status: int = 200, problem: str = "", typed=None):
     config, now = request.app.state.config, request.app.state.now()
     with db.open_db(config.db_path) as con:
         sitting = get_row(con, "sitting", sitting_id)
@@ -106,10 +124,12 @@ def show_sitting(request: Request, sitting_id: int):
         files = get_files(con, config.sources_dir, topic)
         names = files_by_name(con, request, unit, course)
         times, own = get_times(con)
+        attempt = get_attempt(con, sitting_id)
+        shown = show_parts(con, config.sources_dir, attempt) if attempt else {"attempt": None}
     step, started = step_of(sitting), datetime.fromisoformat(sitting["started_at"])
     elapsed, planned = max(0, int((now - started).total_seconds())), times[state]
     return page(
-        request, "sitting.html", sitting=sitting, topic=topic, unit=unit, course=course, state=state,
+        request, "sitting.html", status, problem=problem, typed=typed or {}, **shown, sitting=sitting, topic=topic, unit=unit, course=course, state=state,
         step=step, files=files, names=names, number=len(points),
         points=points if step != "recall" else [],  # the recall page must not hold them
         planned=planned, estimate=state not in own, elapsed=elapsed, started=started, until=started + timedelta(minutes=planned),
@@ -122,7 +142,12 @@ def move(request: Request, sitting_id: int, to: Annotated[Literal["read", "recal
     now = request.app.state.now().isoformat(timespec="seconds")
     times = {"read": (None, None), "recall": (now, None), "compare": (now, now)}[to]
     with db.open_db(request.app.state.config.db_path) as con:
-        get_running(con, sitting_id)
+        sitting = get_running(con, sitting_id)
+        if to == "recall":
+            give_question(con, request, sitting_id, sitting["topic_id"])
+        elif to == "compare":
+            con.execute("UPDATE attempt SET submitted_at = ? WHERE sitting_id = ? AND submitted_at IS NULL",
+                        (now, sitting_id))
         con.execute("UPDATE sitting SET closed_at = ?, compared_at = ?, recalled = coalesce(?, recalled)"
                     " WHERE id = ?", (*times, recalled and recalled.strip(), sitting_id))
     return RedirectResponse(f"/sittings/{sitting_id}", 303)
@@ -131,23 +156,45 @@ def move(request: Request, sitting_id: int, to: Annotated[Literal["read", "recal
 @router.post("/sittings/{sitting_id}/finish")
 def finish(request: Request, sitting_id: int, minutes: Annotated[int, Form(ge=0, le=LONGEST)],
            result: Annotated[Literal["weak", "shaky", "solid"] | None, Form()] = None,
-           had: Annotated[list[int], Form()] = [], solved: Annotated[bool, Form()] = False):
-    """With notes, the ticks give the rating. Without notes you choose it."""
+           had: Annotated[list[int], Form()] = [], solved: Annotated[bool, Form()] = False,
+           said: Said = None, reason: Reason = None, key: Keys = [], wish: Wish = None):
+    """With a question, its result gives the rating. Without one, the ticks at the notes do.
+    Without notes too, you choose it."""
+    problem = ""
     with db.open_db(request.app.state.config.db_path) as con:
         con.execute("BEGIN IMMEDIATE")  # a second tap waits here until the first one is saved
         sitting = get_row(con, "sitting", sitting_id)
         if sitting["check_id"] is not None:
             return RedirectResponse(f"/?saved={sitting['check_id']}", 303)
         points = {p["id"] for p in get_points(con, sitting["topic_id"])}
-        if step_of(sitting) != "compare" or not set(had) <= points or (not points and result is None):
+        attempt = get_attempt(con, sitting_id)
+        if step_of(sitting) != "compare" or not set(had) <= points:
             raise HTTPException(409)
-        if points:
+        if attempt:
+            answered, problem = judge(con, attempt, said, key, reason)
+            result = answered and plan.rate_question(answered, wish)
+        elif points:
             result = plan.rate(len(set(had)), len(points), solved)
-        check_id = save_check(con, request.app.state.today(), sitting["topic_id"], result, minutes, f"sitting-{sitting_id}")
-        con.execute("UPDATE sitting SET check_id = ? WHERE id = ?", (check_id, sitting_id))
-        con.executemany("INSERT INTO missed_point (sitting_id, point_id) VALUES (?, ?)",
-                        [(sitting_id, point) for point in sorted(points - set(had))])
+        elif result is None:
+            raise HTTPException(409)
+        if not problem:
+            check_id = save_sitting(con, request, sitting, result, minutes, points - set(had))
+    if problem:
+        return sitting_page(request, sitting_id, 400, problem, {
+            "said": said, "reason": reason, "key": key, "wish": wish, "had": had, "minutes": minutes})
     return RedirectResponse(f"/?saved={check_id}", 303)
+
+
+def save_sitting(con: sqlite3.Connection, request: Request, sitting: sqlite3.Row, result: str, minutes: int,
+                 missed: set[int]) -> int:
+    check_id = save_check(con, request.app.state.today(), sitting["topic_id"], result, minutes,
+                          f"sitting-{sitting['id']}")
+    con.execute("UPDATE sitting SET check_id = ? WHERE id = ?", (check_id, sitting["id"]))
+    con.execute("UPDATE attempt SET check_id = ?, minutes = ?, written = ? WHERE sitting_id = ?",
+                (check_id, minutes, sitting["recalled"], sitting["id"]))
+    con.executemany("INSERT INTO missed_point (sitting_id, point_id) VALUES (?, ?)",
+                    [(sitting["id"], point) for point in sorted(missed)])
+    return check_id
 
 
 @router.post("/sittings/{sitting_id}/stop")
