@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Recursion tree{% endblock %}
+{% macro tex(formula) %}{{ formula | maths }}{% endmacro %}
+{% block main %}
+<div class="wrap page visual">
+<h1>Recursion tree</h1>
+{% if not case %}
+<p>A recurrence as a tree: what does each level cost, and which level decides? You predict each level before you see it.</p>
+<ul class="rows">{% for c in cases %}<li><span class="grow"><a href="/visuals/recursion-tree?case={{ c.key }}">{{ c.name }}</a></span> {{ tex(c.formula) }}</li>{% endfor %}</ul>
+{% else %}
+<div class="formula">{{ tex(case.formula) }}</div>
+<p>{{ case.name }}, drawn for n = {{ case.n }}. {% if done %}The whole tree.{% else %}{{ shown | length }} of {{ last - 1 }} levels shown.{% endif %}</p>
+
+{% if said %}<p class="said {{ "good" if said.right }}" role="status"><strong>{{ "Right." if said.right else "Not quite." }}</strong>
+{% if done %}The total grows like {{ tex(case.growth) }}{% if not said.right and said.formula %}, not like {{ tex(said.formula) }}{% endif %}.
+{% else %}{% set l = shown[-1] %}{% if not said.right %}You said {{ said.text }}. {% endif %}Level {{ l.number }} has {{ l.nodes }} node{{ "" if l.nodes == 1 else "s" }} with {{ l.each }} each: {{ l.total }}.{% endif %}</p>{% endif %}
+
+<div class="tree-box" tabindex="0" role="group" aria-label="Drawing, can be moved sideways"><svg class="tree" viewBox="0 0 {{ width + 150 }} {{ height }}" role="img" aria-label="Tree with {{ shown | length }} level{{ "" if shown | length == 1 else "s" }}. The table below has the same numbers.">
+  {% for row in rows %}{% set above = rows[loop.index0 - 1] if loop.index0 else [] %}{% for node in row if node.parent is not none %}<line x1="{{ above[node.parent].x }}" y1="{{ above[node.parent].y }}" x2="{{ node.x }}" y2="{{ node.y }}"/>{% endfor %}{% endfor %}
+  {% for row in rows %}{% set l = shown[loop.index0] %}{% set size = 26 if l.nodes <= 9 else 21 if l.nodes <= 16 else 13 %}<g class="{{ "new" if loop.last and not done }}">{% for node in row %}<circle cx="{{ node.x }}" cy="{{ node.y }}" r="{{ size }}"/><text x="{{ node.x }}" y="{{ node.y }}"{% if size < 20 %} class="tiny"{% endif %}>{{ l.each }}</text>{% endfor %}<text class="sum" x="{{ width + 30 }}" y="{{ row[0].y }}">= {{ l.total }}</text></g>{% endfor %}
+</svg></div>
+<p class="soft">The number in a node is its own work, without its children. At the right is the work of the whole level.</p>
+
+{% if asked %}
+<form method="get" action="/visuals/recursion-tree" class="panel predict">
+  <input type="hidden" name="case" value="{{ case.key }}"><input type="hidden" name="step" value="{{ step + 1 }}">
+  <fieldset class="choices"><legend>Predict level {{ asked.level.number }}: how much work does the whole level do?</legend>
+  {% for value in asked.choices %}<label><input class="tick" type="radio" name="guess" value="{{ value }}" required> {{ value }}</label>{% endfor %}</fieldset>
+  <button>Show level {{ asked.level.number }}</button>
+</form>
+{% elif growths %}
+<form method="get" action="/visuals/recursion-tree" class="panel predict">
+  <input type="hidden" name="case" value="{{ case.key }}"><input type="hidden" name="step" value="{{ step + 1 }}">
+  <fieldset class="choices"><legend>All levels are there. How does their sum grow with n?</legend>
+  {% for value in growths %}<label><input class="tick" type="radio" name="guess" value="{{ value }}" required> {{ tex(value) }}</label>{% endfor %}</fieldset>
+  <button>Show the answer</button>
+</form>
+{% else %}
+<div class="panel"><h2>What decides</h2><p>{{ case.why }}</p><p>For n = {{ case.n }} the sum is {{ total }}.</p></div>
+{% endif %}
+
+<h2>The same as a table</h2>
+<table><thead><tr><th scope="col">Level</th><th scope="col">Nodes</th><th scope="col">Size of each</th><th scope="col">Work of each</th><th scope="col">Work of the level</th></tr></thead><tbody>
+{% for l in shown %}<tr><th scope="row">{{ l.number }}</th><td>{{ l.nodes }}</td><td>{{ l.size }}</td><td>{{ l.each }}</td><td>{{ l.total }}</td></tr>{% endfor %}
+{% if done %}<tr><th scope="row">Sum</th><td></td><td></td><td></td><td><strong>{{ total }}</strong></td></tr>{% endif %}</tbody></table>
+<p class="actions">{% if step > 1 %}<a class="button" href="/visuals/recursion-tree?case={{ case.key }}{% if step > 2 %}&amp;step={{ step - 1 }}{% endif %}">One step back</a>{% endif %} <a class="button" href="/visuals/recursion-tree">Other recurrences</a></p>
+{% endif %}
+</div>
+{% endblock %}

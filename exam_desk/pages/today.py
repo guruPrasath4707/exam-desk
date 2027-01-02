@@ -3,6 +3,7 @@
 The sums are in plan.py and marks.py. This file only reads the database for them.
 """
 
+import re
 import sqlite3
 from collections import Counter
 from datetime import date, timedelta
@@ -24,6 +25,9 @@ from .units import get_unit
 
 router = APIRouter()
 
+# Topics that the recursion tree helps with, by words of their title.
+TREE_TOPICS = re.compile(
+    r"recurren|recursion|recursive|divide and conquer|merge ?sort|master.{0,3} theorem|binary search\b(?! tree)", re.I)
 SHOW_RESULTS = 14  # days that a new test result stays on the Today page
 
 
@@ -199,7 +203,7 @@ def show_topic(request: Request, topic_id: str):
         times, own = get_times(con)
         task = next((t for t in plan.make_tasks(sheet.plan, today) if t.topic.id == topic_id), None)
         news = course_news(course, sheet, today, get_grades(con)[0])
-    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, tested=plan.tested(known), stuck=plan.stuck(known), note=note, files=files,
+    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, tested=plan.tested(known), stuck=plan.stuck(known), note=note, tree=bool(TREE_TOPICS.search(topic["title"])), files=files,
                 questions=questions, notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
 
 

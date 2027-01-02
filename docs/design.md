@@ -204,6 +204,15 @@ Start opens a sitting of three steps: read, recall, compare. Recalling before lo
 - An unfinished sitting stays open until the end of its day. Stopping it saves nothing.
 - Taking a rating back removes the sitting and what it missed.
 
+## Visuals
+
+The first one is the recursion tree, at `/visuals/recursion-tree`. Topic pages link to it when their title names recurrences, divide and conquer, merge sort or binary search.
+
+- Each step is its own page, drawn as SVG on the server. The address holds the step, so Back works.
+- You predict the work of a level before it appears, and at the end how the sum grows.
+- A table below holds the same numbers as the drawing.
+- Four recurrences show the three cases: every level equal, the leaves decide, the root decides.
+
 ## Mock rules
 
 - **Pattern:** you copy it from a real paper: parts, questions, how many to answer, marks, minutes, and which paper it was. The app ships without one and does not guess it.
@@ -259,6 +268,8 @@ Each task taken makes its course a quarter less urgent for that day, which mixes
 **Is there enough time?** A new or weak topic is taken as 45 minutes until ready (learn 20, repeat 15, revise 10), shaky as 25, solid as 10 if it comes back before the test. The page compares this with your minutes for each coming test and warns about the tightest. These are estimates, not measurements.
 
 A simulation decided two of these numbers. With 30 minutes until ready, the page said "enough time" although a third of the topics were never touched. Without "turn", four topics with many marks crowded out two whole courses.
+
+**Credits are not in the order, on purpose.** Weighing them when time is short was tried on 2 January 2027. With courses of 4, 4, 4 and 3 credits it changed nothing. With an exaggerated difference it left a whole course untouched.
 
 ### Deadlines
 

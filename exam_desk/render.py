@@ -66,11 +66,16 @@ def markdown(text: str) -> Markup:
     return Markup(notes.to_html(text))  # to_html returns only safe HTML
 
 
+def maths(formula: str) -> Markup:
+    """One formula inside a line of text."""
+    return Markup(notes.to_mathml(formula))  # lets only known maths tags out
+
+
 templates.env.globals.update(count=count, colour=colour, new_id=lambda: secrets.token_urlsafe(12))
 templates.env.filters.update(
     long_day=long_day, short_day=short_day, percent=percent, markdown=markdown,
     hours=hours, round_to_1=round_to_1, clock=clock,
-    sentence=sentence)
+    sentence=sentence, maths=maths)
 
 
 def make_daily_backup(app) -> None:

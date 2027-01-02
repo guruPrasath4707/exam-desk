@@ -20,6 +20,7 @@
     {% endif %}
     <form method="post" action="/topics/{{ topic.id }}/start"><button class="big-go">Start, about {{ minutes }} minutes</button></form>
     <p class="soft">{% if stuck %}Start once you have something new to try.{% elif state in ("shaky", "solid") %}You recall it first, then compare.{% else %}You read it, close it, recall it, then compare.{% endif %}{% if state == "solid" and not tested %} It is solid only by your own word. A question would prove it.{% endif %}{% if missed %} You missed {{ missed }} point{{ "" if missed == 1 else "s" }} last time.{% endif %}</p>
+    {% if tree %}<p><a class="button" href="/visuals/recursion-tree">See it step by step: the recursion tree</a></p>{% endif %}
     <h2>Questions</h2>
     {% if questions %}<p>{{ count(questions | length, "question", "questions") }} on this topic, {{ questions | selectattr("last_result", "none") | list | length }} never tried. Your sitting brings up the next one.</p>
     <p><a class="button" href="/units/{{ unit.id }}/questions">See them</a></p>
