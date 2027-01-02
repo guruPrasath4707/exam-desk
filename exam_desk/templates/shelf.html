@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Shelf, {{ course.name }}{% endblock %}
+{% macro item(m) %}<li><span class="grow">{% if m.kind != "file" %}<a href="{{ m.url }}" rel="noreferrer">{{ m.title }}</a>{% elif m.found %}<a href="/files/{{ m.id }}">{{ m.title }}</a>{% else %}{{ m.title }} <strong>File not found</strong>{% endif %} <span class="soft">Unit {{ m.number }}{% if m.topic %}, {{ m.topic }}{% endif %}. From: {{ m.source }}</span></span> {% if m.kind == "file" and m.sort != "paper" and m.sort %}<span class="soft">{{ sorts[m.sort] }}</span>{% endif %} <a href="/materials/{{ m.id }}">Edit<span class="visually-hidden"> {{ m.title }}</span></a></li>{% endmacro %}
+{% macro nothing(text) %}<div class="empty"><p>{{ text }}</p></div>{% endmacro %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/courses/{{ course.id }}">{{ course.name }}</a></p>
+  <h1>Shelf</h1>
+</div></section>
+<div class="wrap page">
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+<h2>Question papers</h2>
+{% if papers %}{% for year, group in papers | groupby("year") | reverse %}<h3>{{ year or "Year not known" }}</h3><ul class="rows">{% for m in group %}{{ item(m) }}{% endfor %}</ul>{% endfor %}
+{% else %}{{ nothing("No papers yet. Put one into the inbox and mark it as a question paper.") }}{% endif %}
+
+{% if asked %}
+<h2>What these papers asked</h2>
+<p>Counted from the questions you imported from {{ asked.papers | length }} papers. It is history, not a prediction: any topic of the syllabus can come.</p>
+<table><thead><tr><th scope="col">Topic</th><th scope="col">Papers</th><th scope="col">Marks in all</th></tr></thead><tbody>
+{% for t in asked.topics %}<tr><td>{{ t.topic }} <span class="soft">Unit {{ t.unit }}</span></td><td>{{ t.papers | length }} of {{ asked.papers | length }} <details class="small"><summary>Which</summary>{{ t.papers | join("; ") }}</details></td><td>{{ t.marks }}</td></tr>{% endfor %}
+</tbody></table>
+{% if asked.without %}<p class="soft">{{ count(asked.without, "question has", "questions have") }} no topic yet, so they are not in this table.</p>{% endif %}
+{% endif %}
+
+<h2>Notes, slides and books</h2>
+{% for unit in units %}{% set own = notes | selectattr("number", "equalto", unit.number) | list %}
+{% if own or unit.notes or unit.questions %}<h3>Unit {{ unit.number }}{% if unit.title %}: {{ unit.title }}{% endif %}</h3>
+<ul class="rows">{% if unit.notes %}<li><a class="grow" href="/units/{{ unit.id }}/notes">{{ count(unit.notes, "point", "points") }} in your summary</a></li>{% endif %}{% if unit.questions %}<li><a class="grow" href="/units/{{ unit.id }}/questions">{{ count(unit.questions, "question", "questions") }}</a></li>{% endif %}{% for m in own %}{{ item(m) }}{% endfor %}</ul>{% endif %}{% endfor %}
+{% if not notes and not (units | sum(attribute="notes")) and not (units | sum(attribute="questions")) %}{{ nothing("Nothing yet.") }}{% endif %}
+
+<h2>Syllabus</h2>
+{% if syllabus %}<ul class="rows">{% for m in syllabus %}{{ item(m) }}{% endfor %}</ul>{% endif %}
+{% for unit in units if unit.syllabus %}<details><summary>Unit {{ unit.number }}{% if unit.title %}: {{ unit.title }}{% endif %}</summary><p>{{ unit.syllabus }}</p><p class="soft">Source: {{ unit.source or "none given" }}</p></details>{% else %}{% if not syllabus %}{{ nothing("No syllabus text yet. It comes from the semester file.") }}{% endif %}{% endfor %}
+
+<h2 id="links">Links</h2>
+<p class="soft">Only the address is kept. The app never opens or downloads anything from a site.</p>
+{% if links or unit_links %}<ul class="rows">{% for link in links %}<li><a class="grow" href="{{ link.url }}" rel="noreferrer">{{ link.title }}</a><form method="post" action="/links/{{ link.id }}/delete"><button class="plain">Remove<span class="visually-hidden"> {{ link.title }}</span></button></form></li>{% endfor %}{% for m in unit_links %}{{ item(m) }}{% endfor %}</ul>{% endif %}
+<form method="post" action="/courses/{{ course.id }}/links" class="row dates-off">
+  <p><label for="title">Title</label><input id="title" name="title" value="{{ typed.title }}"></p>
+  <p><label for="url">Address</label><input id="url" name="url" type="url" placeholder="https://" value="{{ typed.url }}"></p>
+  <button class="outline">Add a link</button>
+</form>
+</div>
+</div>
+{% endblock %}

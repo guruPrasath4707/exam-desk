@@ -373,3 +373,11 @@ def test_living_with_a_project_and_tests_serves_both():
     ([(-3, "shaky", True)], False), ([], False)])
 def test_solid_is_tested_only_after_a_full_answer(checks, tested):
     assert plan.tested(Topic("a", "A", "u1", [Check(on(d), r, t) for d, r, t in checks])) == tested
+
+
+@pytest.mark.parametrize("checks, stuck", [
+    ([(-3, "weak"), (-2, "weak"), (-1, "weak")], True), ([(-2, "weak"), (-1, "weak")], False),
+    ([(-1, "weak"), (-1, "weak"), (-1, "weak")], False),  # one bad day is not three
+    ([(-3, "weak"), (-2, "weak"), (-1, "shaky")], False), ([(-5, "solid"), (-3, "weak"), (-2, "weak"), (-1, "weak")], True)])
+def test_a_topic_is_stuck_after_three_weak_days(checks, stuck):
+    assert plan.stuck(topic("a", "u1", *checks)) == stuck

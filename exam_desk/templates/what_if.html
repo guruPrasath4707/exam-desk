@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}What if, {{ course.name }}{% endblock %}
+{% macro mark(value, maximum) %}{% if value is none %}Not possible{% else %}{{ value }} of {{ maximum | show }}{% endif %}{% endmacro %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/courses/{{ course.id }}/marks">{{ course.name }}, marks</a></p>
+  <h1>What if?</h1>
+  <p>Type scores that could happen. Nothing is saved.</p>
+</div></section>
+<div class="wrap two even">
+  <section>
+  {% if problems %}<div class="warning" role="alert"><ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if fields %}
+  <h2>Possible scores</h2>
+  <form method="get" action="/courses/{{ course.id }}/what-if">
+    <ul class="rows scores">{% for f in fields %}<li><label class="grow" for="part-{{ f.id }}">{{ f.name }} <span class="soft">out of {{ f.maximum }}, worth {{ f.weight }}</span></label><input id="part-{{ f.id }}" name="part-{{ f.id }}" inputmode="decimal" autocomplete="off" value="{{ f.typed }}"></li>{% endfor %}</ul>
+    <div class="onward"><button>See what it means</button></div>
+  </form>
+  {% else %}<p>{% if now %}Every part before the paper is graded already.{% else %}This course has no marking scheme yet.{% endif %}</p>{% endif %}
+  </section>
+  <section>
+  {% if then and not then.problem %}
+  {% if then.paper_marks %}
+  <h2>What the paper must bring</h2>
+  <table><thead><tr><th scope="col">Grade</th><th scope="col">As it stands</th>{% if tried %}<th scope="col">What if</th>{% endif %}</tr></thead><tbody>
+  {% for letter, value in now.paper_marks %}<tr><th scope="row">{{ letter }}</th><td>{{ mark(value, now.paper_maximum) }}</td>{% if tried %}<td><strong>{{ mark(then.paper_marks[loop.index0][1], then.paper_maximum) }}</strong></td>{% endif %}</tr>{% endfor %}
+  </tbody></table>
+  <p class="soft">Parts left empty count as full marks, because they can still be that.</p>
+  {% else %}
+  <h2>{{ "With these scores" if tried else "As it stands" }}</h2>
+  <p class="big">At most {{ then.highest_total | show }} of 100: {{ then.grade or "F" }}</p>
+  {% endif %}
+  {% elif then %}<p class="warning">{{ then.problem }}</p>{% endif %}
+  </section>
+</div>
+</div>
+{% endblock %}

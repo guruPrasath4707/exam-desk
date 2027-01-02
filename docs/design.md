@@ -65,6 +65,8 @@ regulation > semester > course > unit > topic
 | topic_check | topic, day, result (weak, shaky, solid), minutes |
 | sitting | topic, day, times of the three steps, what was typed, the rating it gave |
 | missed_point | sitting, note point: what was not recalled |
+| course_link | course, title, address |
+| topic_note | what you will try with a topic that stays weak |
 | pattern, pattern_part | a paper pattern: minutes, source, its parts |
 | mock, mock_question | course, times, target, each question with its score and reason |
 | attempt, attempt_point | question, sitting, times, what was typed, result (full, partial, failed), why marks were lost, the key points that were there |
@@ -107,6 +109,8 @@ regulation > semester > course > unit > topic
 | Questions | 3 | A unit's questions without answers, import with preview |
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking. Also inside a sitting |
+| Shelf | 3.3 | A course's papers by year, notes by unit, syllabus and links. With three or more papers: what they asked, as history |
+| What if | 5.3 | Possible scores and the paper mark each grade would need. Nothing is saved |
 | Mocks | 5.1 | Patterns, start, the running paper, marking, the result |
 | Mistakes | 4 | Questions whose last try was not full, by course and reason, each with "Try again" |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
@@ -243,6 +247,8 @@ Each task taken makes its course a quarter less urgent for that day, which mixes
 **Your time.** The page "Your time" holds minutes per weekday and days off. The plan and the time check use the real minutes of each day. "One more topic" on the finished page makes room for today only.
 
 **Own times.** Once you have five sittings on topics of one kind (new, weak, shaky, solid), the median of your own minutes replaces the estimate, but never with less than half of it. Until then the pages say "estimate".
+
+**Stuck.** After three weak days in a row the topic page stops giving the same advice. It suggests another source, a worked example or asking, and keeps a note of what you will try.
 
 **When a topic comes back:** weak after 1 day, shaky after 2, solid after 3, 7, 14 and 30 days in a row. Never later than half the days left to the test, rounded down, at least 1. Several ratings on one day count as one step, and the last one wins.
 

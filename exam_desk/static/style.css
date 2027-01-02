@@ -203,6 +203,8 @@ form:has([name=said][value=full]:checked):not(:has([name=key]:not(:checked))) .l
 .numbered details { margin-top: .6rem; } .numbered select { width: auto; max-width: 100%; }
 .until { font-size: 1.3rem !important; } .pattern { padding: 1rem 0; border-top: 1px solid var(--rule); } .pattern ul { padding-left: 1.2rem; list-style: disc; }
 .parts { max-width: 46rem; table-layout: fixed; } .parts td { padding-right: .5rem; border: 0; } .parts th:first-child { width: 36%; } .parts th { padding-right: .4rem; font-size: .88rem; overflow-wrap: normal; vertical-align: bottom; }
+.small { margin: 0; font-size: .92rem; } .small summary { padding: .2rem 0; font-weight: 500; }
+.stuck { max-width: 44rem; } .stuck ul { margin: .5rem 0 .5rem 1.2rem; }
 .wish { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: 1rem !important; } .wish select { width: auto; }
 .had label p { display: inline; }
 .wrote { padding: 1rem 1.2rem; white-space: pre-wrap; background: var(--pale); border-radius: 1rem; }
@@ -337,6 +339,7 @@ math { font-family: "STIX Two Math", math; font-size: 1.1em; }
 .swatch { flex: none; width: 1rem; height: 1.8rem; border-radius: .3rem; background: var(--field); }
 table { width: 100%; border-collapse: collapse; margin-top: .7rem; }
 th, td { padding: .5rem 1rem .5rem 0; text-align: left; border-bottom: 1px solid var(--rule); }
+th { overflow-wrap: normal; }
 thead th { font-weight: 400; color: var(--soft); }
 .login { max-width: 26rem; padding-top: 12vh; }
 

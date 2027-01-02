@@ -189,6 +189,15 @@ def state(topic: Topic) -> str:
     return last.result
 
 
+STUCK_AFTER = 3  # weak days in a row
+
+
+def stuck(topic: Topic) -> bool:
+    """Weak again and again: more of the same will not help."""
+    last = by_day(topic.checks)[-STUCK_AFTER:]
+    return len(last) == STUCK_AFTER and all(c.result == "weak" for c in last)
+
+
 def tested(topic: Topic) -> bool:
     """Solid, and proven on a question since it became solid. Otherwise it is only your own word."""
     if state(topic) != "solid":

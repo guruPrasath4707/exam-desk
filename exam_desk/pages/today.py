@@ -146,12 +146,13 @@ def show_today(request: Request, saved: int = 0, worked: int = 0):
         for view in semesters:
             if view["plan"].now and view["plan"].now[0].kind == "topic":
                 view["holds"] = what_waits(con, sources, view["plan"].now[0].topic.id)
+        stuck = {t.topic.id for view in semesters for t in view["plan"].now if t.kind == "topic" and plan.stuck(t.topic)}
         running, mock = open_sitting(con, day), running_mock(con)
         work = con.execute("SELECT step_work.*, step.title FROM step_work JOIN step ON step.id = step_id"
                            " WHERE step_work.id = ?", (worked,)).fetchone()
         check = just_saved(con, saved, (state.today() - timedelta(days=1)).isoformat())
     return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60),
-                running=running, mock=mock, step=running and step_of(running), saved=check, worked=work,
+                running=running, mock=mock, stuck=stuck, step=running and step_of(running), saved=check, worked=work,
                 in_inbox=len(library.waiting(sources)))
 
 
@@ -189,6 +190,7 @@ def show_topic(request: Request, topic_id: str):
         unit, course = get_unit(con, topic["unit_id"])
         windows = get_windows(con, course["semester_id"])
         sheet = read_sheet(con, course["id"], windows)
+        note = con.execute("SELECT * FROM topic_note WHERE topic_id = ?", (topic_id,)).fetchone()
         known = next(t for t in sheet.plan.topics if t.id == topic_id)
         now = plan.state(known)
         files = get_files(con, config.sources_dir, topic)
@@ -197,8 +199,20 @@ def show_topic(request: Request, topic_id: str):
         times, own = get_times(con)
         task = next((t for t in plan.make_tasks(sheet.plan, today) if t.topic.id == topic_id), None)
         news = course_news(course, sheet, today, get_grades(con)[0])
-    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, tested=plan.tested(known), files=files,
+    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, tested=plan.tested(known), stuck=plan.stuck(known), note=note, files=files,
                 questions=questions, notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
+
+
+@router.post("/topics/{topic_id}/note")
+def save_note(request: Request, topic_id: str, body: Annotated[str, Form()] = ""):
+    """What you will try. An empty text removes it."""
+    with db.open_db(request.app.state.config.db_path) as con:
+        get_topic(con, topic_id)
+        con.execute("DELETE FROM topic_note WHERE topic_id = ?", (topic_id,))
+        if body.strip():
+            con.execute("INSERT INTO topic_note (topic_id, body, written_on) VALUES (?, ?, ?)",
+                        (topic_id, body.strip(), request.app.state.today().isoformat()))
+    return RedirectResponse(f"/topics/{topic_id}", 303)
 
 
 @router.post("/topics/{topic_id}/check")

@@ -11,8 +11,15 @@
 <div class="wrap two">
   <section>
     <p class="stakes">{% if task %}Worth about {{ task.marks | round_to_1 }} marks in {{ task.test.name }}{% if task.guessed %}, a guess without a marking scheme{% endif %}.{% else %}Not in the next test.{% endif %}{% if news and news.part and news.target is not none %} <strong>Aim for {{ news.target }} of {{ news.part.maximum | show }} in {{ news.part.name }}.</strong>{% endif %}{% if news %} {% if news.possible %}You can still lose {{ news.room | show }} marks in all and get O.{% else %}O is not possible{% if news.aim %}, the best left is {{ news.aim.letter }}{% endif %}.{% endif %}{% endif %}</p>
+    {% if stuck or note %}
+    <div class="stuck {% if stuck %}warning{% else %}panel{% endif %}">
+    {% if stuck %}<p><strong>Weak three times in a row.</strong> The same again will not help. Change something first:</p>
+    <ul><li>Another source: {% if files %}a file you have not used yet, or {% endif %}a different book or video on it.</li><li>A worked example: copy one step by step, then do it again without looking.</li><li>Ask your faculty or a friend the one step where you get lost.</li></ul>{% endif %}
+    <form method="post" action="/topics/{{ topic.id }}/note" class="stack"><label for="note">What will you try?{% if note %} <span class="soft">Written on {{ note.written_on | long_day }}</span>{% endif %}</label><textarea id="note" name="body" rows="2">{{ note.body if note }}</textarea><button class="outline">Save the note</button></form>
+    </div>
+    {% endif %}
     <form method="post" action="/topics/{{ topic.id }}/start"><button class="big-go">Start, about {{ minutes }} minutes</button></form>
-    <p class="soft">{% if state in ("shaky", "solid") %}You recall it first, then compare.{% else %}You read it, close it, recall it, then compare.{% endif %}{% if state == "solid" and not tested %} It is solid only by your own word. A question would prove it.{% endif %}{% if missed %} You missed {{ missed }} point{{ "" if missed == 1 else "s" }} last time.{% endif %}</p>
+    <p class="soft">{% if stuck %}Start once you have something new to try.{% elif state in ("shaky", "solid") %}You recall it first, then compare.{% else %}You read it, close it, recall it, then compare.{% endif %}{% if state == "solid" and not tested %} It is solid only by your own word. A question would prove it.{% endif %}{% if missed %} You missed {{ missed }} point{{ "" if missed == 1 else "s" }} last time.{% endif %}</p>
     <h2>Questions</h2>
     {% if questions %}<p>{{ count(questions | length, "question", "questions") }} on this topic, {{ questions | selectattr("last_result", "none") | list | length }} never tried. Your sitting brings up the next one.</p>
     <p><a class="button" href="/units/{{ unit.id }}/questions">See them</a></p>

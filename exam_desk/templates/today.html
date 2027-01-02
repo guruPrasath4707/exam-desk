@@ -16,6 +16,7 @@
 {% macro why_topic(task) %}
 {% set days = (task.test.day - today).days %}
 {% if task.state == "new" %}Never practised.
+{% elif task.topic.id in stuck %}Weak three times in a row. Open it and change something first.
 {% elif task.state == "solid" %}Solid. Check it again so it stays.
 {% elif task.topic.checks[-1].result == "solid" %}A test on it came in below the target.
 {% else %}You rated it {{ task.state }} on {{ task.topic.checks[-1].day | long_day }}.

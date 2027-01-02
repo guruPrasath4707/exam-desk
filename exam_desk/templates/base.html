@@ -13,7 +13,7 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   {% set path = request.url.path %}
-  {% set in_marks = path.startswith("/marks") or path.endswith(("/marks", "/scheme", "/attendance", "/scheme/start")) %}
+  {% set in_marks = path.startswith("/marks") or path.endswith(("/marks", "/what-if", "/scheme", "/attendance", "/scheme/start")) %}
   {% set in_today = path == "/" or path.startswith(("/topics", "/tests", "/sittings", "/attempts", "/mocks", "/plan")) %}
   {% set in_backup = path.startswith("/backup") %}
   {% set in_add = path.startswith("/add") %}

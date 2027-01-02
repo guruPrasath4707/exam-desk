@@ -164,6 +164,33 @@ def course_page(request: Request, course_id: str, status: int = 200, problems: d
         needed=marks.ATTENDANCE_NEEDED, attendance=attendance)
 
 
+@router.get("/courses/{course_id}/what-if")
+def what_if(request: Request, course_id: str):
+    """Possible scores come in the address, so nothing can be saved."""
+    with db.open_db(request.app.state.config.db_path) as con:
+        course, parts = get_course(con, course_id), get_parts(con, course_id)
+        components, _ = get_components(con, course_id)
+        grades = [marks.Grade(g["letter"], g["lowest"]) for g in get_grades(con)]
+    fields, problems = [], []
+    for n, part in enumerate(parts):
+        if part["score"] is not None or part["part"] == "paper":
+            continue
+        typed = request.query_params.get(f"part-{part['id']}", "").strip()
+        fields.append({**part, "typed": typed})
+        if typed:
+            try:
+                score = marks.read_number(typed)
+                if score > components[n].maximum:
+                    raise ValueError(f"is out of {part['maximum']}")
+                components[n] = components[n]._replace(score=score)
+            except ValueError as error:
+                problems.append(f"{part['name']} {error}.")
+    now = marks.summary([c._replace(score=None) if p["score"] is None else c for c, p in zip(components, parts)], grades)
+    then = marks.summary(components, grades)
+    return page(request, "what_if.html", 400 if problems else 200, course=course, fields=fields, problems=problems,
+                now=now, then=then, tried=any(f["typed"] for f in fields) and not problems)
+
+
 @router.get("/courses/{course_id}/marks")
 def show_course_marks(request: Request, course_id: str):
     return course_page(request, course_id)
