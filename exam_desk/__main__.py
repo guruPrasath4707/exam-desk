@@ -56,6 +56,37 @@ def load_semester(config: Config, args) -> None:
         print("In the database but no longer in the file (kept):", ", ".join(report.not_in_file))
 
 
+def check_file(config: Config, args) -> None:
+    """Read a questions file as the app would, and save nothing."""
+    from . import questions
+    from .pages.questions import topics_by_unit
+
+    text = args.file.read_text(encoding="utf-8-sig")
+    db.migrate(config.db_path, config.backup_dir)
+    with db.open_db(config.db_path) as con:
+        bank = questions.read_bank(text, topics_by_unit(con))
+    for problem in bank.problems:
+        print(problem)
+    missing = [n for n, q in enumerate(bank.questions, 1) if q.answer is None]
+    print(f"{len(bank.questions)} questions read, {len(bank.problems)} problems, {len(missing)} without an answer.")
+    for formula in [f for q in bank.questions for f in questions.formula_problems(q)]:
+        print("This formula cannot be shown:", formula)
+    if bank.problems:
+        raise StartError("Correct these lines, then check again.")
+
+
+def list_ids(config: Config, args) -> None:
+    """The ids that a questions file needs."""
+    db.migrate(config.db_path, config.backup_dir)
+    with db.open_db(config.db_path) as con:
+        for unit in con.execute("SELECT unit.*, course.name FROM unit JOIN course ON course.id = course_id"
+                                " JOIN semester ON semester.id = semester_id WHERE status = 'current'"
+                                " ORDER BY course.position, unit.number").fetchall():
+            print(f"{unit['id']}: {unit['name']}, unit {unit['number']}, {unit['title'] or 'title not known'}")
+            for topic in con.execute("SELECT * FROM topic WHERE unit_id = ? ORDER BY position", (unit["id"],)):
+                print(f"  {topic['id']}: {topic['title']}")
+
+
 def make_backup(config: Config, args) -> None:
     db.migrate(config.db_path, config.backup_dir)
     print("Backup made:", backup.backup_now(config))
@@ -79,6 +110,13 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("load-semester", help="load or update a semester file")
     command.add_argument("file", type=Path)
     command.set_defaults(run=load_semester)
+
+    command = commands.add_parser("ids", help="list unit and topic ids, for preparing questions")
+    command.set_defaults(run=list_ids)
+
+    command = commands.add_parser("check-questions", help="read a questions file and save nothing")
+    command.add_argument("file", type=Path)
+    command.set_defaults(run=check_file)
 
     command = commands.add_parser("backup", help="make a backup zip now")
     command.set_defaults(run=make_backup)

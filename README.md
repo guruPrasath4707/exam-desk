@@ -75,6 +75,7 @@ The [setup guide](docs/setup.md) covers your own semester, your phone, backups a
 ## Documentation
 
 - [Setup guide](docs/setup.md): every step, the phone, and backups.
+- [Turning a paper into questions](docs/prepare-material.md): a routine for Claude Code, with your own files.
 - [How it works](docs/how-it-works.md): the code, explained phase by phase.
 - [Design](docs/design.md): the rules behind the plan and the marks, and what was decided against.
 

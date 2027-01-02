@@ -47,6 +47,8 @@ Put everything new into `sources-private/inbox/`. Then open Add in the app: it s
 
 Names with the course and the unit work best, like `EX101T unit 2.pdf`. The files end up in `sources-private/<course code>/unit-<n>/`, and you can also put them there yourself.
 
+Questions from a paper can be prepared by a Claude Code session on your laptop: see [Turning a paper into questions](prepare-material.md).
+
 Notes are imported from a text where every point ends in its file and page. The Import page of a unit shows how to write one.
 
 ## Updating
