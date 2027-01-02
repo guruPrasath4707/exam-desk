@@ -35,6 +35,7 @@ GUESSED_WEIGHT = Fraction(10)  # for a test whose weight is not known yet
 class Check(NamedTuple):
     day: date
     result: str  # weak, shaky or solid
+    tested: bool = False  # a question was answered fully for it
 
 
 class Budget(NamedTuple):
@@ -186,6 +187,18 @@ def state(topic: Topic) -> str:
     if last.result == "solid" and slipped_since(topic):
         return "shaky"
     return last.result
+
+
+def tested(topic: Topic) -> bool:
+    """Solid, and proven on a question since it became solid. Otherwise it is only your own word."""
+    if state(topic) != "solid":
+        return False
+    for check in reversed(topic.checks):
+        if check.result != "solid":
+            return False
+        if check.tested:
+            return True
+    return False
 
 
 def by_day(checks: list[Check]) -> list[Check]:

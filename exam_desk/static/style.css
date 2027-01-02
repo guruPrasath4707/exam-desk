@@ -165,7 +165,7 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .skips details { margin-top: 0; } .skips summary { font-size: 1.08rem; }
 .level { display: inline-block; padding: .05rem .6rem; border: 2px solid currentColor; border-radius: 99px; font-size: .9rem; font-weight: 700; line-height: 1.4; }
 .level.weak { color: var(--ground); background: var(--ink); border-color: var(--ink); }
-.level.shaky { border-style: dashed; } .level.new { border-color: transparent; padding-inline: 0; }
+.level.shaky { border-style: dashed; } .level.tested { border-width: 2px 2px 2px .6rem; } .level.new { border-color: transparent; padding-inline: 0; }
 
 /* A line across the page: saved, or not finished. */
 .strip-line { color: #fff; background: #21133d; } .strip-line + .strip-line { border-top: 1px solid #ffffff40; }
@@ -240,7 +240,8 @@ form:has([name=said][value=full]:checked):not(:has([name=key]:not(:checked))) .l
 /* One small bar per topic. Fill, stripes, white and outline tell them apart without colour. */
 .strip { display: flex; gap: 2px; margin-block: auto .35rem; padding-top: .4rem; }
 .strip i, .key i { flex: 1; height: .7rem; border: 2px solid currentColor; border-radius: .2rem; }
-.strip .solid, .key .solid { background: currentColor; }
+.strip .tested, .key .tested { background: currentColor; }
+.strip .solid, .key .solid { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 .strip .shaky, .key .shaky { background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px); }
 .strip .weak, .key .weak { background: #fff; }
 .strip .new, .key .new { border-style: dotted; }

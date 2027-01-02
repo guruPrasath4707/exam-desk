@@ -21,7 +21,9 @@ def get_windows(con: sqlite3.Connection, semester_id: str) -> list[dict]:
 
 
 def get_checks(con: sqlite3.Connection, topic_id: str) -> list[sqlite3.Row]:
-    return con.execute("SELECT * FROM topic_check WHERE topic_id = ? ORDER BY checked_on, id",
+    return con.execute("SELECT *, EXISTS (SELECT 1 FROM attempt WHERE check_id = topic_check.id AND"
+                       " attempt.result = 'full') AS tested"
+                       " FROM topic_check WHERE topic_id = ? ORDER BY checked_on, id",
                        (topic_id,)).fetchall()
 
 
@@ -126,7 +128,7 @@ def read_sheet(con: sqlite3.Connection, course_id: str, windows: list[dict]) -> 
     units = con.execute("SELECT * FROM unit WHERE course_id = ? ORDER BY number", (course_id,)).fetchall()
     topics = [
         plan.Topic(t["id"], t["title"], u["id"],
-                   [plan.Check(date.fromisoformat(c["checked_on"]), c["result"]) for c in get_checks(con, t["id"])],
+                   [plan.Check(date.fromisoformat(c["checked_on"]), c["result"], bool(c["tested"])) for c in get_checks(con, t["id"])],
                    slipped.get(u["id"]))
         for u in units
         for t in con.execute("SELECT * FROM topic WHERE unit_id = ? ORDER BY position", (u["id"],))]

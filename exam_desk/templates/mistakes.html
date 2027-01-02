@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Mistakes{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Mistakes</h1>
+{% if groups %}
+<p>Every question whose last try was not full. A full answer takes it off this list.</p>
+<p class="numbers">{% for reason, number in total %}<span><strong>{{ number }}</strong> {{ reasons[reason] | lower }}</span> {% endfor %}</p>
+{% for course, parts in groups %}
+<section class="{{ colour(course) }}">
+<h2><span class="swatch small"></span> {{ course.name }}</h2>
+{% for reason, questions in parts %}
+<h3>{{ reasons[reason] }}</h3>
+<ul class="points">{% for m in questions %}<li>
+  <p class="soft">{{ m.topic or "No topic" }}, unit {{ m.number }}. {{ m.marks }} mark{{ "" if m.marks == 1 else "s" }}</p>
+  <div class="prose">{{ drawn[m.question_id] }}</div>
+  <form method="post" action="/questions/{{ m.question_id }}/try" class="about"><button class="outline">Try again</button> <span>{{ {"partial": "A part", "failed": "Not really"}[m.result] }} on {{ m.started_on | long_day }}.</span> <a href="/attempts/{{ m.attempt_id }}">See that try</a></form>
+</li>{% endfor %}</ul>
+{% endfor %}
+</section>
+{% endfor %}
+{% else %}<div class="empty"><p><strong>Nothing to try again.</strong> Questions you answer only in part, or not at all, are kept here with the reason.</p></div>{% endif %}
+</div>
+{% endblock %}

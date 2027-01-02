@@ -14,7 +14,8 @@
 <span>Earned {{ result.earned | show }}</span> <span>Still reachable {{ (100 - result.lost - result.earned) | show }}</span> <span>Lost {{ result.lost | show }}</span>
 {% endmacro %}
 
-{% macro level(state) %}<span class="level {{ state }}">{{ {"new": "Never practised"}.get(state, state | capitalize) }}</span>{% endmacro %}
+{# Solid by your own word looks and reads different from solid on a question. #}
+{% macro level(state, tested=false) %}<span class="level {{ "tested" if tested else state }}">{{ "Solid, tested" if tested else {"new": "Never practised", "solid": "Solid, self-rated"}.get(state, state | capitalize) }}</span>{% endmacro %}
 
 {% macro origin(q) %}{% if q.exam or q.year or q.source or q.file %}{{ [q.exam, q.year, q.source] | select | join(", ") }}{% if q.file %}{{ ". " if q.exam or q.year or q.source }}{{ q.file }}{% if q.page %} p. {{ q.page }}{% endif %}{% endif %}{% else %}Source missing{% endif %}{% endmacro %}
 

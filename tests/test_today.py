@@ -266,7 +266,7 @@ def test_the_grid_counts_the_ratings_of_each_unit(owner, example, config):
     assert "solid" not in cell(owner) and "Not started" in cell(owner)
     rate(owner, LEAF)
     rate(owner, DRYING, "weak")
-    assert "1 of 2 solid, 1 weak" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", cell(owner)))
+    assert "1 of 2 solid (0 tested), 1 weak" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", cell(owner)))
     assert [cell(owner).count(f'class="{s}"') for s in ("solid", "shaky", "weak", "new")] == [1, 0, 1, 0]
     assert "solid" not in cell(owner, "ex1-tea-u2")
 

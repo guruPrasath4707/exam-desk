@@ -362,3 +362,14 @@ def test_living_with_a_project_and_tests_serves_both():
             else:
                 task.topic.checks.append(Check(now, "shaky"))
     assert not any(left) and all(t.checks for t in topics)
+
+
+# --- Tested or only self-rated
+
+@pytest.mark.parametrize("checks, tested", [
+    ([(-3, "solid", False)], False), ([(-3, "solid", True)], True),
+    ([(-9, "solid", True), (-3, "solid", False)], True),  # proven, then revised
+    ([(-9, "solid", True), (-5, "weak", False), (-3, "solid", False)], False),  # proven before the slip
+    ([(-3, "shaky", True)], False), ([], False)])
+def test_solid_is_tested_only_after_a_full_answer(checks, tested):
+    assert plan.tested(Topic("a", "A", "u1", [Check(on(d), r, t) for d, r, t in checks])) == tested

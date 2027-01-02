@@ -13,6 +13,24 @@ from .sheets import get_windows, read_sheet
 
 router = APIRouter()
 
+# Questions whose last try was not full, in the current semesters.
+MISTAKES = """
+    SELECT last.*, last.id AS attempt_id, question.body, question.marks, question.unit_id, unit.number,
+        unit.course_id, topic.title AS topic
+    FROM question JOIN unit ON unit.id = question.unit_id
+    JOIN course ON course.id = unit.course_id JOIN semester ON semester.id = course.semester_id
+    LEFT JOIN topic ON topic.id = question.topic_id
+    JOIN attempt AS last ON last.id = (
+        SELECT id FROM attempt WHERE question_id = question.id AND result IS NOT NULL
+        ORDER BY started_at DESC, id DESC LIMIT 1)
+    WHERE last.result != 'full' AND question.wrong_reason IS NULL AND semester.status = 'current'
+    ORDER BY course.position, last.started_at DESC
+"""
+
+
+def get_mistakes(con: sqlite3.Connection) -> list[sqlite3.Row]:
+    return con.execute(MISTAKES).fetchall()
+
 UNITS = """
     SELECT unit.*,
         (SELECT count(*) FROM topic WHERE unit_id = unit.id) AS topics,
@@ -65,12 +83,12 @@ def semester_view(con: sqlite3.Connection, semester: sqlite3.Row, today: date) -
 
 
 def count_states(con: sqlite3.Connection, view: dict) -> dict[str, Counter]:
-    """For each unit, how many topics are new, weak, shaky and solid. The same states as in the plan."""
+    """For each unit, how many topics are new, weak, shaky, solid by your own word, and tested."""
     windows = get_windows(con, view["row"]["id"])
     states: dict[str, Counter] = {}
     for course in view["courses"]:
         for topic in read_sheet(con, course["row"]["id"], windows).plan.topics:
-            states.setdefault(topic.unit, Counter())[plan.state(topic)] += 1
+            states.setdefault(topic.unit, Counter())["tested" if plan.tested(topic) else plan.state(topic)] += 1
     return states
 
 
@@ -82,11 +100,12 @@ def show_courses(request: Request):
             "SELECT * FROM semester WHERE status = 'current' ORDER BY number DESC").fetchall()]
         for view in semesters:
             view["states"] = count_states(con, view)
+        again = len(get_mistakes(con))
         rows = con.execute(
             "SELECT * FROM semester WHERE status != 'current' ORDER BY number DESC").fetchall()
         earlier = [(s, con.execute(COURSES + " WHERE semester_id = ? ORDER BY position",
                                    (s["id"],)).fetchall()) for s in rows]
-    return page(request, "courses.html", semesters=semesters, earlier=earlier)
+    return page(request, "courses.html", semesters=semesters, earlier=earlier, again=again)
 
 
 @router.get("/courses/{course_id}")

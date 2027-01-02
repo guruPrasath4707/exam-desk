@@ -188,14 +188,15 @@ def show_topic(request: Request, topic_id: str):
         unit, course = get_unit(con, topic["unit_id"])
         windows = get_windows(con, course["semester_id"])
         sheet = read_sheet(con, course["id"], windows)
-        now = plan.state(next(t for t in sheet.plan.topics if t.id == topic_id))
+        known = next(t for t in sheet.plan.topics if t.id == topic_id)
+        now = plan.state(known)
         files = get_files(con, config.sources_dir, topic)
         points, questions = get_points(con, topic_id), questions_on(con, topic_id)
         checks = get_checks(con, topic_id)
         times, own = get_times(con)
         task = next((t for t in plan.make_tasks(sheet.plan, today) if t.topic.id == topic_id), None)
         news = course_news(course, sheet, today, get_grades(con)[0])
-    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, files=files,
+    return page(request, "topic.html", task=task, news=news, topic=topic, unit=unit, course=course, state=now, tested=plan.tested(known), files=files,
                 questions=questions, notes=len(points), missed=sum(p["missed"] for p in points), checks=checks, minutes=times[now], estimate=now not in own)
 
 

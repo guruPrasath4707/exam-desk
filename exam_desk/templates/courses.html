@@ -3,9 +3,9 @@
 {% block title %}Courses{% endblock %}
 {% macro state(unit, counts) %}
 {% if counts and counts.total() > counts.new %}
-<span class="strip" aria-hidden="true">{% for name in ("solid", "shaky", "weak", "new") %}{% for _ in range(counts[name]) %}<i class="{{ name }}"></i>{% endfor %}{% endfor %}</span>
-<span class="state">{{ counts.solid }} of {{ counts.total() }} solid{% if counts.weak %}, {{ counts.weak }} weak{% endif %}{% if counts.shaky %}, {{ counts.shaky }} shaky{% endif %}</span>
-<span class="short" aria-hidden="true">{{ counts.solid }}/{{ counts.total() }}</span>
+<span class="strip" aria-hidden="true">{% for name in ("tested", "solid", "shaky", "weak", "new") %}{% for _ in range(counts[name]) %}<i class="{{ name }}"></i>{% endfor %}{% endfor %}</span>
+<span class="state">{{ counts.solid + counts.tested }} of {{ counts.total() }} solid{% if counts.solid + counts.tested %} ({{ counts.tested }} tested){% endif %}{% if counts.weak %}, {{ counts.weak }} weak{% endif %}{% if counts.shaky %}, {{ counts.shaky }} shaky{% endif %}</span>
+<span class="short" aria-hidden="true">{{ counts.solid + counts.tested }}/{{ counts.total() }}</span>
 {% else %}
 <span class="state">{{ "Started" if unit.started else "Not started" }}</span>{% if unit.started %}<span class="short" aria-hidden="true">&#10003;</span>{% endif %}
 {% endif %}
@@ -14,12 +14,13 @@
 {% block main %}
 <div class="wrap page">
 <h1>Courses</h1>
+{% if again %}<p><a class="button" href="/mistakes">{{ count(again, "question", "questions") }} to try again</a></p>{% endif %}
 {% for semester in semesters %}
 {% set progress = semester.progress %}
 <h2>{% if progress.percent is none %}No unit lists yet{% else %}{{ progress.percent }}% of {{ "the semester" if semesters | length == 1 else semester.row.name }} started{% endif %}</h2>
 {% if progress.known %}<p>{{ progress.started | show }} of the {{ progress.known | show }} credits that have a unit list.{% if progress.unknown %} {{ progress.unknown | show }} credits have no unit list yet, so they are not counted.{% endif %}</p>{% endif %}
 {% if semester.courses %}
-{% if semester.width %}<p class="key"><span>Each small bar is a topic:</span> <span><i class="solid"></i>solid</span> <span><i class="shaky"></i>shaky</span> <span><i class="weak"></i>weak</span> <span><i class="new"></i>not practised</span> <span>A dashed box is a unit not started.</span></p>{% endif %}
+{% if semester.width %}<p class="key"><span>Each small bar is a topic:</span> <span><i class="tested"></i>solid, tested</span> <span><i class="solid"></i>solid, self-rated</span> <span><i class="shaky"></i>shaky</span> <span><i class="weak"></i>weak</span> <span><i class="new"></i>not practised</span> <span>A dashed box is a unit not started.</span></p>{% endif %}
 <table class="grid">
   <thead><tr><th scope="col">Course</th>{% for number in range(1, semester.width + 1) %}<th scope="col"><span class="long">Unit </span>{{ number }}</th>{% endfor %}</tr></thead>
   <tbody>

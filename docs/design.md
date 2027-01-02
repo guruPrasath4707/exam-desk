@@ -105,7 +105,7 @@ regulation > semester > course > unit > topic
 | Questions | 3 | A unit's questions without answers, import with preview |
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking. Also inside a sitting |
-| Mistakes | 4 | Failed and partial attempts with reasons |
+| Mistakes | 4 | Questions whose last try was not full, by course and reason, each with "Try again" |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
 | Add material | 1 January 2027 | The inbox: what the app read from each file, and where it goes |
 | Deadline | 2 January 2027 | One part: date, steps, work so far |
@@ -140,6 +140,7 @@ Three looks were weighed. The line map worked, but felt bare in use. "Highlighte
 
 ### Courses page rules
 
+- **Tested or self-rated:** a solid topic counts as tested if a question was answered fully since it became solid. Otherwise it is solid only by your own word. The bar, the label and the counts tell them apart.
 - **Grid:** a row per course, a column per unit number. Each box has one small bar per topic: solid, shaky, weak or not practised, and the count in words. On a phone "3/7" means 3 of 7 topics are solid. The states are the ones the plan uses.
 - **Progress:** each course counts its credits by the share of its units started. Credits without a unit list are left out, and the page says how many. It measures what is started, not what is known.
 
