@@ -13,7 +13,6 @@ The second folder also has exam-desk-install.txt, which says whose it is.
 data/backups/before-migration/ is made by db.migrate.
 """
 
-import filecmp
 import json
 import os
 import re
@@ -131,12 +130,27 @@ def list_files(folder: Path) -> set[Path]:
             for name in names if Path(place, name).is_file()}
 
 
+def same_content(a: Path, b: Path) -> bool:
+    """Reads both files, every time.
+
+    Python's filecmp remembers earlier answers by size and time. Files written close
+    together can share both, mostly on Windows, and then different files count as equal.
+    """
+    if a.stat().st_size != b.stat().st_size:
+        return False
+    with open(a, "rb") as one, open(b, "rb") as two:
+        while part := one.read(1 << 20):
+            if part != two.read(1 << 20):
+                return False
+    return True
+
+
 def same(a: Path, b: Path) -> bool:
     one, two = a.stat(), b.stat()
     if one.st_size != two.st_size:
         return False
     # USB drives round times, so a different time alone proves nothing.
-    return one.st_mtime_ns == two.st_mtime_ns or filecmp.cmp(a, b, shallow=False)
+    return one.st_mtime_ns == two.st_mtime_ns or same_content(a, b)
 
 
 def copy_file(source: Path, target: Path, old_goes_to: Path | None = None) -> None:
@@ -436,7 +450,7 @@ def files_to_restore(files: Path, config: Config) -> list[tuple[Path, Path]]:
             old, new = files / name / path, folder / path
             if not new.exists():
                 waiting.append((old, new))
-            elif not new.is_file() or not filecmp.cmp(old, new, shallow=False):
+            elif not new.is_file() or not same_content(old, new):
                 different.append(str(new))
     if different:
         raise BackupError(

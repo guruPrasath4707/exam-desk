@@ -1,5 +1,7 @@
 """The inbox: guessing where files belong, and filing them after confirming."""
 
+import os
+
 import pytest
 
 from exam_desk import backup, inbox, library
@@ -147,6 +149,23 @@ def test_a_different_file_with_that_name_is_never_replaced(owner, example, confi
     assert response.status_code == 400 and "Nothing was replaced" in words(response)
     assert second.read_text() == "second"
     assert (config.sources_dir / "EX101T/unit-1/a.pdf").read_text() == "first"
+
+
+def test_different_files_with_equal_size_and_time_are_not_mixed_up(config):
+    """Windows gives files written close together the same time. Once, the new one was deleted."""
+    def dropped(content):
+        file = put(config, "a.pdf", content)
+        os.utime(file, ns=(10**18, 10**18))
+        return file
+
+    for content in ("one", "one"):  # filed, then the same again: the comparison is used once
+        dropped(content)
+        library.file_away(config.sources_dir, "a.pdf", "EX101T/unit-1")
+    new = dropped("two")
+    with pytest.raises(library.LibraryError, match="Nothing was replaced"):
+        library.file_away(config.sources_dir, "a.pdf", "EX101T/unit-1")
+    assert new.read_text() == "two"
+    assert (config.sources_dir / "EX101T/unit-1/a.pdf").read_text() == "one"
 
 
 def test_one_problem_does_not_stop_the_other_files(owner, example, config):

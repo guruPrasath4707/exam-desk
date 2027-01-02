@@ -3,7 +3,6 @@
 Files are never renamed or rewritten. No web and no database here.
 """
 
-import filecmp
 import hashlib
 import os
 import re
@@ -12,7 +11,7 @@ from pathlib import Path
 from typing import BinaryIO
 from urllib.parse import urlsplit
 
-from .backup import INBOX, list_files
+from .backup import INBOX, list_files, same_content
 
 
 class LibraryError(Exception):
@@ -55,7 +54,7 @@ def save(sources: Path, folder: str, name: str, content: BinaryIO) -> str:
         with open(part, "wb") as out:
             shutil.copyfileobj(content, out)
         if target.exists():
-            if not filecmp.cmp(part, target, shallow=False):
+            if not same_content(part, target):
                 raise LibraryError(
                     f"A different file called {name} is already in this unit. Nothing was replaced. "
                     "Give the new one another name.")
@@ -98,7 +97,7 @@ def file_away(sources: Path, name: str, folder: str) -> str:
     target = sources / folder / source.name
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
-        if not filecmp.cmp(source, target, shallow=False):
+        if not same_content(source, target):
             raise LibraryError(f"A different file called {source.name} is already in {folder}. "
                                "Nothing was replaced. Rename the new one.")
     else:

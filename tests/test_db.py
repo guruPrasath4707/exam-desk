@@ -75,3 +75,13 @@ def test_every_install_gets_its_own_id_and_keeps_it(ready, tmp_path):
     assert install_id(ready.db_path) == first and len(first) == 32
     db.migrate(tmp_path / "other.db", tmp_path / "b")
     assert install_id(tmp_path / "other.db") != first
+
+
+def test_the_app_builds_its_database_on_the_first_start(config):
+    """Page tests start from a finished copy, so this one starts from nothing."""
+    from exam_desk.web import create_app
+
+    create_app(config)
+    with db.open_db(config.db_path) as con:
+        done = {row["name"] for row in con.execute("SELECT name FROM migration")}
+    assert done == {file.stem for file in db.MIGRATIONS.glob("*.sql")}

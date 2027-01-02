@@ -93,9 +93,9 @@ def test_setting_the_second_folder(owner, tmp_path, config):
     second.mkdir()
     assert owner.post("/backup/second", data={"folder": str(second)}).status_code == 303
     assert str(second) in owner.get("/backup").text
-    wrong = owner.post("/backup/second", data={"folder": "/no/such/place"})
+    wrong = owner.post("/backup/second", data={"folder": str(tmp_path / "gone")})
     assert wrong.status_code == 400
-    assert "There is no folder at /no/such/place" in words(wrong)
+    assert f"There is no folder at {tmp_path / 'gone'}" in words(wrong)
     assert backup.second_folder(config) == str(second)
 
 
