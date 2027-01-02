@@ -16,6 +16,8 @@
 
 {% macro level(state) %}<span class="level {{ state }}">{{ {"new": "Never practised"}.get(state, state | capitalize) }}</span>{% endmacro %}
 
+{% macro origin(q) %}{% if q.exam or q.year or q.source or q.file %}{{ [q.exam, q.year, q.source] | select | join(", ") }}{% if q.file %}{{ ". " if q.exam or q.year or q.source }}{{ q.file }}{% if q.page %} p. {{ q.page }}{% endif %}{% endif %}{% else %}Source missing{% endif %}{% endmacro %}
+
 {% macro file_row(m) %}
 <li><span class="grow">{% if m.kind != "file" %}<a href="{{ m.url }}" rel="noreferrer">{{ m.title }}</a>{% elif m.found %}<a href="/files/{{ m.id }}">{{ m.title }}</a>{% else %}{{ m.title }} <strong>File not found</strong>{% endif %} <span class="soft">{{ "On this topic" if m.topic_id else "For the whole unit" }}. {{ m.status | capitalize }}.</span></span></li>
 {% endmacro %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band %}
+{% from "parts.html" import origin %}
+{% block title %}Questions, unit {{ unit.number }}{% endblock %}
+
+{% macro block(q) %}
+<li id="question-{{ q.id }}">
+  <p class="soft">{{ q.marks }} mark{{ "" if q.marks == 1 else "s" }}{% if q.type %}, {{ q.type }}{% endif %}{% if q.topic %}. {{ q.topic }}{% else %}. No topic{% endif %}</p>
+  <div class="prose">{{ drawn[q.id] }}</div>
+  <p class="about"><span class="soft">{{ origin(q) }}</span> <span class="status{% if q.status != "unchecked" %} good{% endif %}">{{ q.status | capitalize }}</span>{% if not q.answered %} <strong>Answer missing</strong>{% endif %} <a href="/questions/{{ q.id }}">Edit<span class="visually-hidden"> this question</span></a></p>
+  {% if q.wrong_reason %}<p>Wrong: {{ q.wrong_reason }}</p>{% endif %}
+</li>
+{% endmacro %}
+
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Questions") }}
+<div class="wrap page">
+<p class="actions"><a class="button" href="/questions/import">Import questions</a> <a class="button" href="/units/{{ unit.id }}/questions/new">Write one</a></p>
+{% if questions %}<ul class="points">{% for q in questions %}{{ block(q) }}{% endfor %}</ul>
+{% else %}<div class="empty"><p><strong>No questions yet.</strong> Real questions from past papers are what makes practice count.</p></div>{% endif %}
+{% if wrong %}<details><summary>Marked wrong ({{ wrong | length }})</summary><ul class="points">{% for q in wrong %}{{ block(q) }}{% endfor %}</ul></details>{% endif %}
+</div>
+</div>
+{% endblock %}

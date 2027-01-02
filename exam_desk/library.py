@@ -78,7 +78,7 @@ SORTS = {"paper": "Question paper", "notes": "Notes", "slides": "Slides", "book"
 
 
 def is_notes_name(name: str) -> bool:
-    return re.fullmatch(r"(summary|formulas).*\.md", name.lower()) is not None
+    return re.fullmatch(r"(summary|formulas|questions).*\.md", name.lower()) is not None
 
 
 def waiting(sources: Path) -> list[str]:
@@ -123,7 +123,8 @@ def look(sources: Path, folder: str, known: set[str]) -> tuple[list[str], list[s
         if not is_ours(name):
             continue
         if is_notes_name(name):
-            texts.append(full)
+            if not name.startswith("questions"):
+                texts.append(full)
         elif full not in known:
             new.append(full)
     return new, texts

@@ -102,6 +102,7 @@ regulation > semester > course > unit > topic
 | File or link | 2 | Details, status, wrong reason, delete after asking |
 | Notes | 2 | Summary and formula sheet, each point with its page; check, correct or mark wrong |
 | Import | 2, 3 | Preview first, then confirm |
+| Questions | 3 | A unit's questions without answers, import with preview |
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking |
 | Mistakes | 4 | Failed and partial attempts with reasons |
@@ -268,7 +269,7 @@ The converter is not trusted: it copies some text through and silently drops wha
 - Every image needs a login, like everything else.
 - While you attempt a question, the page holds only the question's images. It says that the answer has images only after you submit.
 - An answer image has its own address under the attempt, `/attempts/<id>/images/<id>`. The server refuses it until that attempt is submitted, so knowing the address does not help.
-- The edit page for a question shows its answer and images, because you are editing them.
+- The edit page for a question shows its answer text, and the names of its pictures. It does not show answer pictures, so their only address is under an attempt.
 - An import whose image file is missing says so in the preview and does not save that question.
 
 ## Files and backup

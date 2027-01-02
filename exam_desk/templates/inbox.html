@@ -17,7 +17,9 @@
       <div class="grow">
         <label for="path-{{ at }}">{{ item.name }}</label>
         <p class="soft">{{ item.kind }}. {% if item.guess.why %}{{ item.guess.why }}.{% else %}Its name does not say where it belongs.{% endif %}{% if item.topic %} Topic: {{ item.topic }}.{% endif %}</p>
-        {% if item.read and item.read.problems %}<p class="warning">{{ item.read.problems[0] }}. Correct the text, then open this page again.</p>
+        {% if item.bank %}{% if item.bank.problems %}<p class="warning">{{ item.bank.problems[0] | sentence }}. Correct the text, then open this page again.</p>
+        {% else %}<p><strong>{{ count(item.new | length, "new question", "new questions") }}</strong>{% if item.known %}, {{ item.known }} you have already{% endif %}.{% if item.lacking %} {{ item.lacking[0][1] }}. File the pictures first.{% endif %}</p>{% endif %}
+        {% elif item.read and item.read.problems %}<p class="warning">{{ item.read.problems[0] }}. Correct the text, then open this page again.</p>
         {% elif item.read %}<p><strong>{{ count(item.read.points | length, "new point", "new points") }}</strong>{% if item.read.missing %}, {{ item.read.missing | length }} missing{% endif %}{% if item.skipped %}, {{ item.skipped }} you have already{% endif %}.{% if item.bad %} Formula not readable: <code>{{ item.bad[0] }}</code>{% endif %}</p>
         {% endif %}
       </div>

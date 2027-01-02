@@ -18,7 +18,7 @@ UNITS = """
         (SELECT count(*) FROM topic WHERE unit_id = unit.id) AS topics,
         (SELECT count(*) FROM note_point WHERE unit_id = unit.id AND wrong_reason IS NULL) AS notes,
         (SELECT count(*) FROM material WHERE unit_id = unit.id AND wrong_reason IS NULL) AS materials,
-        (SELECT count(*) FROM question WHERE unit_id = unit.id) AS questions
+        (SELECT count(*) FROM question WHERE unit_id = unit.id AND wrong_reason IS NULL) AS questions
     FROM unit
 """
 COURSES = """

@@ -290,6 +290,8 @@ summary { padding: .7rem 0; font-weight: 640; cursor: pointer; }
 .prose > * + * { margin-top: .6rem; }
 .prose ul, .prose ol { padding-left: 1.3rem; } .prose ul { list-style: disc; } .prose ol { list-style: decimal; }
 .prose table { width: auto; }
+.picture img { max-width: 100%; height: auto; background: #fff; border-radius: .4rem; }
+.swatch.small { display: inline-block; height: 1rem; vertical-align: -.15rem; }
 math { font-family: "STIX Two Math", math; font-size: 1.1em; }
 .math.block { overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
 .math.block math { display: block math; width: max-content; min-width: 100%; }

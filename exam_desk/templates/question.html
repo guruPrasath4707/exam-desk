@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "material_parts.html" import unit_band, status_fields %}
+{% block title %}{{ "Edit a question" if question_id else "New question" }}{% endblock %}
+{% macro line(name, label, help="") %}<p><label for="{{ name }}">{{ label }}</label><input id="{{ name }}" name="{{ name }}" value="{{ typed[name] }}"{% if help %} placeholder="{{ help }}"{% endif %}></p>{% endmacro %}
+{% block main %}
+<div class="{{ colour(course) }}">
+{{ unit_band(unit, course, "Edit a question" if question_id else "New question") }}
+<div class="wrap page">
+{% if problems %}<div class="warning" role="alert"><p>Nothing was saved:</p><ul>{% for problem in problems %}<li>{{ problem | sentence }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% if question_id %}/questions/{{ question_id }}{% else %}/units/{{ unit.id }}/questions/new{% endif %}">
+  <fieldset><legend>The question</legend>
+    <p class="wide"><label for="body">Text, in Markdown. Maths goes between $ signs</label><textarea id="body" name="body" rows="6">{{ typed.body }}</textarea></p>
+    {{ line("marks", "Marks", "8") }}
+    <p><label for="type">Type</label><select id="type" name="type"><option value="">Not said</option>{% for type in types %}<option{% if type == typed.type %} selected{% endif %}>{{ type }}</option>{% endfor %}</select></p>
+    <p class="wide"><label for="topic">Topic</label><select id="topic" name="topic"><option value="">The whole unit</option>{% for topic in topics %}<option value="{{ topic.id }}"{% if topic.id == typed.topic %} selected{% endif %}>{{ topic.title }}</option>{% endfor %}</select></p>
+  </fieldset>
+  <fieldset><legend>The answer</legend>
+    <p class="wide"><label for="answer">Answer. Leave it empty if you have no source for it</label><textarea id="answer" name="answer" rows="6">{{ typed.answer }}</textarea></p>
+    <p class="wide"><label for="key_points">Key points that give marks, one per line</label><textarea id="key_points" name="key_points" rows="4">{{ typed.key_points }}</textarea></p>
+  </fieldset>
+  <fieldset><legend>Where it is from</legend>
+    {{ line("exam", "Exam", "FT-I") }}{{ line("year", "Year", "2026") }}{{ line("page", "Page", "2") }}
+    <p class="wide"><label for="source">Source</label><input id="source" name="source" value="{{ typed.source }}"></p>
+    <p class="wide"><label for="file">File name</label><input id="file" name="file" value="{{ typed.file }}"></p>
+  </fieldset>
+  <fieldset><legend>Can you trust it?</legend>{{ status_fields(statuses, typed) }}</fieldset>
+  <button>Save</button>
+</form>
+<p class="soft">A picture is written as <code>![what it shows](file.png)</code>{% if folder %} and lies in <code>sources-private/{{ folder }}/</code>{% endif %}.</p>
+{% if question_id %}<form method="post" action="/questions/{{ question_id }}/delete"><button class="plain">Delete this question and its attempts</button></form>{% endif %}
+</div>
+</div>
+{% endblock %}

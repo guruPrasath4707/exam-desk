@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "parts.html" import origin %}
+{% block title %}Preview of questions{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Preview</h1>
+{% if known %}<p>{{ known }} already there, left out.</p>{% endif %}
+{% if lacking %}<div class="warning"><p><strong>Left out, because a picture is missing:</strong></p><ul>{% for question, why in lacking %}<li>{{ question.body | truncate(70) }} <span class="soft">{{ why }}</span></li>{% endfor %}</ul></div>{% endif %}
+{% if bad %}<div class="warning"><p><strong>These formulas cannot be shown</strong> and will appear as typed:</p><ul>{% for formula in bad %}<li><code>{{ formula }}</code></li>{% endfor %}</ul></div>{% endif %}
+{% if new %}
+<p>Nothing is saved yet.</p>
+<form method="post" action="/questions/import">
+  <input type="hidden" name="text" value="{{ text }}">
+  <div class="actions"><button>Save {{ count(new | length, "question", "questions") }}</button> <a class="button" href="/questions/import">Cancel</a></div>
+</form>
+<ul class="points">{% for q in new %}{% set unit, course = places[q.unit_id] %}
+  <li class="{{ colour(course) }}"><p class="soft"><span class="swatch small"></span> {{ course.name }}, unit {{ unit.number }}{% if q.topic_id %}, {{ titles[q.topic_id] }}{% else %}, no topic{% endif %}. {{ q.marks }} mark{{ "" if q.marks == 1 else "s" }}{% if q.type %}, {{ q.type }}{% endif %}</p>
+  <div class="prose">{{ q.body | markdown }}</div>
+  <p class="soft">{{ origin(q) }}</p>
+  <details><summary>{% if q.answer %}Answer{% else %}Answer missing{% endif %}, {{ count(q.key_points | length, "key point", "key points") | lower }}</summary>{% if q.answer %}<div class="prose">{{ q.answer | markdown }}</div>{% endif %}<ul class="rows">{% for point in q.key_points %}<li>{{ point }}</li>{% endfor %}</ul></details></li>
+{% endfor %}</ul>
+{% else %}
+<div class="empty"><p><strong>Nothing new to save.</strong></p><p><a class="button" href="/questions/import">Back</a></p></div>
+{% endif %}
+</div>
+{% endblock %}

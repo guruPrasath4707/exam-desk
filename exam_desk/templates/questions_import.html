@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Import questions{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Import questions</h1>
+{% if saved %}<p class="saved" role="status">{{ count(saved, "question", "questions") }} saved.</p>{% endif %}
+{% if problems %}<div class="warning" role="alert"><p>Nothing was saved:</p><ul>{% for problem in problems %}<li>{{ problem | sentence }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/questions/import/preview" class="stack broad">
+  <label for="text">The text</label>
+  <textarea id="text" name="text" rows="14"{% if problems %} autofocus{% endif %}>{{ text }}</textarea>
+  <button>Preview</button>
+</form>
+<h2>How to write it</h2>
+<p>Only the unit, the marks and the question are required. Leave out what you do not know: it is shown as missing, never guessed. A text like this in the inbox is found by itself.</p>
+<pre><code>## Question
+unit: s4-daa-u3
+topic: Huffman coding
+type: problem
+marks: 8
+exam: FT-I
+year: 2026
+source: Question paper
+file: ct1-2026.pdf
+page: 2
+
+The question, with maths like $n \log n$.
+![What the picture shows](tree.png)
+
+### Answer
+The answer, only from your own sources.
+
+### Key points
+- One point that gives marks
+- Another one</code></pre>
+<p class="soft">The type is one of: {{ types | join(", ") }}. The unit id is on the unit's page.</p>
+</div>
+{% endblock %}

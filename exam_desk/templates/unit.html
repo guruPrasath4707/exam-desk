@@ -32,6 +32,14 @@
     <div class="empty"><p><strong>No notes yet.</strong> A summary is a text where every point names its file and page.{% if texts %} {{ count(texts | length, "text", "texts") }} in this unit's folder can be imported.{% endif %}</p><p><a class="button" href="/units/{{ unit.id }}/import">Import a summary</a></p></div>
     {% endif %}
 
+    <h2>Questions</h2>
+    {% if unit.questions %}
+    <p>{{ count(unit.questions, "question", "questions") }} to practise with.</p>
+    <p class="actions"><a class="button solid" href="/units/{{ unit.id }}/questions">See the questions</a> <a class="button" href="/questions/import">Import more</a></p>
+    {% else %}
+    <div class="empty"><p><strong>No questions yet.</strong> Add real ones from past papers. This unit's id for an import is <code>{{ unit.id }}</code>.</p><p class="actions"><a class="button" href="/questions/import">Import questions</a> <a class="button" href="/units/{{ unit.id }}/questions/new">Write one</a></p></div>
+    {% endif %}
+
     <h2 id="files">Files and links</h2>
     {% if new %}<p class="warning">{{ count(new | length, "file", "files") }} in this unit's folder {{ "is" if new | length == 1 else "are" }} not listed yet. <a href="/units/{{ unit.id }}/add">Add {{ "it" if new | length == 1 else "them" }}</a></p>{% endif %}
     {% if materials %}

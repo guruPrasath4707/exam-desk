@@ -7,9 +7,10 @@ from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from .. import db, inbox, library, notes
+from .. import db, inbox, library, notes, questions
 from ..render import page
 from .notes import add_points, read_new
+from .questions import save_question, split_new, topics_by_unit
 from .units import folder_of, get_unit, insert_file
 
 router = APIRouter()
@@ -35,7 +36,7 @@ def get_places(con: sqlite3.Connection) -> list[inbox.Course]:
 
 
 def read_notes(file: Path) -> str | None:
-    """The text, if it is written in the notes format. None for everything else."""
+    """The text, if it is written in the format for notes or questions. None for everything else."""
     if file.suffix.lower() not in (".md", ".txt"):
         return None
     try:
@@ -43,6 +44,8 @@ def read_notes(file: Path) -> str | None:
     except (OSError, UnicodeDecodeError):
         return None
     first = next((line.strip().lower() for line in text.splitlines() if line.strip()), "")
+    if questions.is_bank(text):
+        return text
     return text if first in ("# summary", "# formulas", "# missing") else None
 
 
@@ -50,6 +53,8 @@ def describe(con: sqlite3.Connection, sources: Path, path: str, places: list[inb
     """What the app read from one file, and where it thinks the file belongs."""
     file = sources / library.INBOX / path
     text = read_notes(file)
+    if text is not None and questions.is_bank(text):
+        return describe_bank(con, sources, path, text)
     headings = " ".join(line.lstrip("#") for line in (text or "").splitlines() if line.startswith("##"))
     guess = inbox.guess(path, headings, places)
     item = {"path": path, "name": PurePosixPath(path).name, "size": file.stat().st_size, "guess": guess,
@@ -64,6 +69,18 @@ def describe(con: sqlite3.Connection, sources: Path, path: str, places: list[inb
     return item
 
 
+def describe_bank(con: sqlite3.Connection, sources: Path, path: str, text: str) -> dict:
+    """A questions file says itself where each question belongs."""
+    bank = questions.read_bank(text, topics_by_unit(con))
+    unit = bank.questions[0].unit_id if bank.questions else None
+    item = {"path": path, "name": PurePosixPath(path).name, "kind": "Questions to import", "sort": "other",
+            "read": None, "bad": [f for q in bank.questions for f in questions.formula_problems(q)], "bank": bank,
+            "guess": inbox.Guess(unit, None, "It names its units itself" if unit else "", unit is not None)}
+    if not bank.problems:
+        item["new"], item["lacking"], item["known"] = split_new(con, sources, bank.questions)
+    return item
+
+
 def inbox_page(request: Request, status: int = 200, problems=(), typed=None, filed: int = 0):
     sources = request.app.state.config.sources_dir
     with db.open_db(request.app.state.config.db_path) as con:
@@ -74,8 +91,9 @@ def inbox_page(request: Request, status: int = 200, problems=(), typed=None, fil
         item["unit"] = typed["units"].get(item["path"]) if typed else item["guess"].unit
         if typed:
             item["sort"] = typed["sorts"].get(item["path"], "")
+        read = item["read"] or item.get("bank")
         item["ticked"] = item["path"] in typed["paths"] if typed else bool(
-            item["guess"].sure and not (item["read"] and item["read"].problems))
+            item["guess"].sure and not (read and read.problems) and not item.get("lacking"))
     return page(request, "inbox.html", status, items=items, places=places, problems=problems,
                 source=typed["source"] if typed else "", filed=filed, sorts=library.SORTS)
 
@@ -154,7 +172,16 @@ def file_one(con: sqlite3.Connection, request: Request, path: str, unit_id: str,
         raise library.LibraryError(f"Choose what {path} is.")
     unit, course = get_unit(con, unit_id)
     text = read_notes(sources / library.INBOX / path)
-    if text is not None:
+    if text is not None and questions.is_bank(text):
+        bank = questions.read_bank(text, topics_by_unit(con))
+        if bank.problems:
+            raise library.LibraryError(f"{path} was not filed. {bank.problems[0]}.")
+        new_ones, lacking, _ = split_new(con, sources, bank.questions)
+        if lacking:
+            raise library.LibraryError(f"{path} was not filed. {lacking[0][1]}. File the pictures first.")
+        for question in new_ones:
+            save_question(con, question)
+    elif text is not None:
         read, _ = read_new(con, unit_id, text)
         if read.problems:
             raise library.LibraryError(f"{path} was not filed. {read.problems[0]}.")

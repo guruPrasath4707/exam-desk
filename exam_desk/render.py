@@ -42,6 +42,11 @@ def clock(time: datetime) -> str:
     return f"{time:%H:%M}"
 
 
+def sentence(text: str) -> str:
+    """Only the first letter changes. Jinja's capitalize would also change file names."""
+    return text[:1].upper() + text[1:]
+
+
 def percent(value) -> str:
     """For places on a drawing, like 22.5%."""
     return f"{float(value):.6g}%"
@@ -64,7 +69,8 @@ def markdown(text: str) -> Markup:
 templates.env.globals.update(count=count, colour=colour, new_id=lambda: secrets.token_urlsafe(12))
 templates.env.filters.update(
     long_day=long_day, short_day=short_day, percent=percent, markdown=markdown,
-    hours=hours, round_to_1=round_to_1, clock=clock)
+    hours=hours, round_to_1=round_to_1, clock=clock,
+    sentence=sentence)
 
 
 def make_daily_backup(app) -> None:
