@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "attempt_parts.html" import question_block %}
+{% block title %}{{ mock.name }}, {{ "marking" if mock.ended_at else "running" }}{% endblock %}
+{% block head %}{% if not mock.ended_at and left %}<meta http-equiv="refresh" content="{{ left + 1 }}">{% endif %}{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }} sit">
+<section class="band"><div class="wrap">
+  <p class="path">{{ course.name }}, {{ mock.maximum }} marks</p>
+  <h1>{{ mock.name }}</h1>
+  {% if not mock.ended_at %}<p class="until">{% if over %}<strong>Time is over.</strong> Put the pen down and hand it in.{% else %}<strong>Ends at {{ ends | clock }}.</strong> {{ ((left + 59) // 60) | hours }} left when this page was loaded. Load it again to see the time.{% endif %}</p>{% endif %}
+</div>
+{% if not mock.ended_at %}<div class="timer" aria-hidden="true"><span style="animation-duration:{{ length }}s;animation-delay:-{{ length - left }}s"></span></div>{% endif %}
+</section>
+<div class="wrap page">
+{% if problems %}<div class="warning" role="alert"><p>Nothing was saved:</p><ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if not mock.ended_at %}
+<p>Answer on paper, like in the real one. Write the question numbers down.</p>
+{% for item in items %}
+{% if loop.first or item.row.part != items[loop.index0 - 1].row.part %}<h2>{{ item.row.part }}</h2>{% set size = items | selectattr("row.part", "equalto", item.row.part) | list | length %}{% if item.row.counted < size %}<p>Answer {{ item.row.counted }} of {{ size }}.</p>{% endif %}{% endif %}
+<section class="numbered"><h3>{{ item.row.position }}</h3>{% if item.attempt %}<div class="ask"><p class="soft">{{ item.row.marks }} mark{{ "" if item.row.marks == 1 else "s" }}</p><div class="prose">{{ item.question_html }}</div></div>{% else %}<p>This question was deleted.</p>{% endif %}</section>
+{% endfor %}
+<form method="post" action="/mocks/{{ mock.id }}/hand-in"><div class="onward"><button>Hand it in</button></div></form>
+
+{% else %}
+<p>Mark it as strictly as your faculty would. Leave the marks empty for a question you did not answer.</p>
+<form method="post" action="/mocks/{{ mock.id }}/mark">
+{% for item in items %}
+{% set q = item.row %}
+{% if loop.first or q.part != items[loop.index0 - 1].row.part %}<h2>{{ q.part }}</h2><p>{{ q.counted }} question{{ " counts" if q.counted == 1 else "s count" }}.</p>{% endif %}
+<section class="numbered"><h3>{{ q.position }}</h3><div>
+  {% if item.attempt %}
+  <div class="ask"><p class="soft">{{ q.topic or "No topic" }}</p><div class="prose">{{ item.question_html }}</div></div>
+  <details open><summary>Answer</summary>{% if item.answer_html %}<div class="prose">{{ item.answer_html }}</div>{% else %}<p><strong>Answer missing.</strong> Compare with your book or class notes.</p>{% endif %}{% if item.key_points %}<ul class="rows">{% for point in item.key_points %}<li>{{ point.body | markdown }}</li>{% endfor %}</ul>{% endif %}</details>
+  {% endif %}
+  <p class="took"><label for="score-{{ q.id }}">Marks</label> <input id="score-{{ q.id }}" name="score-{{ q.id }}" inputmode="decimal" autocomplete="off" value="{{ typed.get("score-%s" % q.id, "") }}"> <span>of {{ q.marks }}</span>
+  <label for="reason-{{ q.id }}">Where did marks go?</label> <select id="reason-{{ q.id }}" name="reason-{{ q.id }}"><option value="">Nowhere</option>{% for value, text in reasons.items() if value != "not answered" %}<option value="{{ value }}"{% if typed.get("reason-%s" % q.id) == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></p>
+</div></section>
+{% endfor %}
+<div class="onward"><button>Save the result</button></div>
+</form>
+{% endif %}
+<form method="post" action="/mocks/{{ mock.id }}/stop"><button class="plain">Give this mock up</button></form>
+</div>
+</div>
+{% endblock %}

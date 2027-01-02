@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ mock.name }}, result{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/mocks">Mocks</a> / {{ course.name }}</p>
+  <h1>{{ score | show }} of {{ mock.maximum }}</h1>
+  <p>{{ mock.name }} on {{ mock.started_on | long_day }}. {% if mock.target is not none %}The target is {{ mock.target }}{% if score >= mock.target %}, reached{% else %}, so you are {{ (mock.target - score) | show }} below{% endif %}.{% endif %}</p>
+</div></section>
+<div class="wrap two even">
+  <section>
+    <h2>Where the marks went</h2>
+    {% if lost %}<ul class="rows">{% for reason, number in lost %}<li><span class="grow">{{ reasons[reason] }}</span> <strong>{{ number | show }}</strong></li>{% endfor %}</ul>{% else %}<p>You lost none.</p>{% endif %}
+    <h2>Question by question</h2>
+    <ul class="rows">{% for q in rows %}<li><strong>{{ q.position }}</strong> <span class="grow">{{ q.topic or "No topic" }} <span class="soft">{{ q.part }}{% if q.reason %}. {{ reasons[q.reason] }}{% endif %}</span></span> {% if q.score is none %}<span class="soft">Not answered</span>{% else %}{{ q.score }} of {{ q.marks }}{% endif %}</li>{% endfor %}</ul>
+  </section>
+  <section>
+    <h2>Weakest topics</h2>
+    {% if topics %}<ul class="rows">{% for topic, got, possible in topics %}<li><span class="grow">{{ topic }}</span> {{ got | show }} of {{ possible }}</li>{% endfor %}</ul>
+    <p>Each topic got one rating from this mock. Those you lost marks on move up in your plan.</p>
+    {% else %}<p>No answered question had a topic.</p>{% endif %}
+    <p><a class="button solid" href="/">See today's plan</a> <a class="button" href="/mistakes">Try mistakes again</a></p>
+    <p class="soft">This is practice. Your real marks are unchanged.</p>
+  </section>
+</div>
+</div>
+{% endblock %}

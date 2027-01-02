@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Mocks{% endblock %}
+{% block main %}
+<div class="wrap page">
+<h1>Mocks</h1>
+<p>A timed paper from your own questions, in the pattern of a real one. It shows where marks go and which topics need work. It never changes your real marks.</p>
+{% if problem %}<p class="warning" role="alert">{{ problem }}</p>{% endif %}
+
+{% if patterns %}
+<h2>Start one</h2>
+<form method="get" action="/mocks/new" class="row dates-off">
+  <p><label for="pattern">Pattern</label><select id="pattern" name="pattern">{% for p, parts, maximum in patterns %}<option value="{{ p.id }}">{{ p.name }}, {{ maximum }} marks</option>{% endfor %}</select></p>
+  <p><label for="course">Course</label><select id="course" name="course">{% for course in courses %}<option value="{{ course.id }}">{{ course.name }}</option>{% endfor %}</select></p>
+  <button>See what it would hold</button>
+</form>
+{% endif %}
+
+{% if past %}
+<h2>Your mocks</h2>
+<ul class="rows">{% for m, course, score in past %}<li class="{{ colour(course) }}"><span class="swatch"></span><span class="grow"><a href="/mocks/{{ m.id }}">{{ m.name }}, {{ course.name }}</a> <span class="soft">{{ m.started_on | long_day }}</span></span> {% if m.marked_at %}<strong>{{ score | show }} of {{ m.maximum }}</strong>{% elif m.ended_at %}Not marked yet{% else %}Running{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Patterns</h2>
+{% for p, parts, maximum in patterns %}
+<div class="pattern"><h3>{{ p.name }}: {{ maximum }} marks in {{ p.minutes }} minutes</h3>
+<ul>{% for part in parts %}<li>{{ part.name }}: {% if part.counted < part.asked %}answer {{ part.counted }} of {{ part.asked }}{% else %}{{ part.asked }} question{{ "" if part.asked == 1 else "s" }}{% endif %}, {{ part.marks }} mark{{ "" if part.marks == 1 else "s" }} each</li>{% endfor %}</ul>
+<p class="soft">From: {{ p.source }}</p>
+<form method="post" action="/mocks/patterns/{{ p.id }}/delete"><button class="plain">Delete<span class="visually-hidden"> {{ p.name }}</span></button></form></div>
+{% else %}<div class="empty"><p><strong>No pattern yet.</strong> Take a real paper and copy how it is built. The app does not know SRM's pattern and does not guess it.</p></div>{% endfor %}
+
+<h2>Add a pattern</h2>
+<form method="post" action="/mocks/patterns">
+  <div class="row dates-off">
+    <p><label for="name">Name</label><input id="name" name="name" value="{{ typed.name }}" placeholder="FT-I"></p>
+    <p><label for="minutes">Minutes</label><input id="minutes" name="minutes" inputmode="numeric" value="{{ typed.minutes }}"></p>
+    <p><label for="source">From which real paper?</label><input id="source" name="source" value="{{ typed.source }}"></p>
+  </div>
+  <table class="parts"><thead><tr><th scope="col">Part</th><th scope="col">Questions</th><th scope="col">To answer</th><th scope="col">Marks each</th></tr></thead><tbody>
+  {% for n in rows %}<tr><td><input name="part" aria-label="Part {{ n + 1 }}, name" value="{{ typed.part[n] if typed.part else "" }}"{% if not n %} placeholder="Part A"{% endif %}></td>{% for field, text in (("asked", "questions"), ("counted", "to answer"), ("each", "marks each")) %}<td><input name="{{ field }}" inputmode="numeric" aria-label="Part {{ n + 1 }}, {{ text }}" value="{{ typed[field][n] if typed[field] else "" }}"></td>{% endfor %}</tr>{% endfor %}
+  </tbody></table>
+  <p class="soft">Leave "To answer" empty if there is no choice.</p>
+  <button class="outline">Save the pattern</button>
+</form>
+</div>
+{% endblock %}

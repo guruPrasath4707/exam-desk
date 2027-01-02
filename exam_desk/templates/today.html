@@ -146,6 +146,9 @@
 {% if worked %}
 <div class="strip-line" role="status"><div class="wrap"><p><strong>{{ worked.title }}: {{ "finished" if worked.finished else "not finished yet" }}.</strong> {{ worked.minutes }} minute{{ "" if worked.minutes == 1 else "s" }} saved{{ " for yesterday" if worked.worked_on != today.isoformat() }}.</p><form method="post" action="/work/{{ worked.id }}/delete"><button class="plain">Take back</button></form></div></div>
 {% endif %}
+{% if mock %}
+<div class="strip-line"><div class="wrap"><p><strong>Your mock {{ mock.name }} is running.</strong> It ends at {{ mock.ends_at[11:16] }}.</p><a class="button" href="/mocks/{{ mock.id }}">Go on</a></div></div>
+{% endif %}
 {% if running %}
 <div class="strip-line"><div class="wrap"><p><strong>{{ running.title }} is not finished.</strong> You were at: {{ step }}.</p><a class="button" href="/sittings/{{ running.id }}">Go on</a></div></div>
 {% endif %}
@@ -224,7 +227,7 @@
   <ul class="dates">{% for stop in semester.dates %}
     <li class="{{ "next" if stop.next else "past" if stop.past }}"><strong>{{ stop.window.name }}</strong> {% if stop.window.ends %}{{ stop.window.starts | short_day }} to {{ stop.window.ends | short_day }}{% else %}from {{ stop.window.starts | short_day }}{% endif %}{% if stop.next %} <span class="visually-hidden">Next</span>{% elif stop.past %} <span class="visually-hidden">Over</span>{% endif %}</li>
   {% endfor %}</ul>
-  {% if semester.coming %}<p><a href="/tests/{{ semester.coming.id }}">Set days and units for {{ semester.coming.name }}</a></p>{% endif %}
+  <p class="actions">{% if semester.coming %}<a href="/tests/{{ semester.coming.id }}">Set days and units for {{ semester.coming.name }}</a>{% endif %} <a href="/mocks">Sit a timed mock</a></p>
   {% endif %}
 
 </div>

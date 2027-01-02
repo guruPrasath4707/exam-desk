@@ -16,6 +16,7 @@ from .. import db, library, marks, plan
 from ..render import page
 from .courses import semester_view
 from .marks import get_grades
+from .mocks import running_mock
 from .sheets import Sheet, get_budget, get_checks, get_times, get_windows, is_test, read_sheet
 from .attempts import questions_on
 from .sitting import get_files, get_points, get_topic, open_sitting, save_check, step_of
@@ -145,12 +146,12 @@ def show_today(request: Request, saved: int = 0, worked: int = 0):
         for view in semesters:
             if view["plan"].now and view["plan"].now[0].kind == "topic":
                 view["holds"] = what_waits(con, sources, view["plan"].now[0].topic.id)
-        running = open_sitting(con, day)
+        running, mock = open_sitting(con, day), running_mock(con)
         work = con.execute("SELECT step_work.*, step.title FROM step_work JOIN step ON step.id = step_id"
                            " WHERE step_work.id = ?", (worked,)).fetchone()
         check = just_saved(con, saved, (state.today() - timedelta(days=1)).isoformat())
     return page(request, "today.html", semesters=semesters, today=state.today(), lengths=(30, 45, 60),
-                running=running, step=running and step_of(running), saved=check, worked=work,
+                running=running, mock=mock, step=running and step_of(running), saved=check, worked=work,
                 in_inbox=len(library.waiting(sources)))
 
 

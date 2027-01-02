@@ -115,16 +115,16 @@ def try_question(request: Request, question_id: int):
     with db.open_db(request.app.state.config.db_path) as con:
         get_row(con, "question", question_id)
         running = con.execute(
-            "SELECT id FROM attempt WHERE question_id = ? AND sitting_id IS NULL AND result IS NULL AND started_on = ?",
+            "SELECT id FROM attempt WHERE question_id = ? AND sitting_id IS NULL AND mock_id IS NULL AND result IS NULL AND started_on = ?",
             (question_id, today)).fetchone()
         attempt_id = running["id"] if running else start_attempt(con, request, question_id)
     return RedirectResponse(f"/attempts/{attempt_id}", 303)
 
 
 def get_own(con: sqlite3.Connection, attempt_id: int) -> sqlite3.Row:
-    """An attempt that is not part of a sitting."""
+    """An attempt that is not part of a sitting or a mock."""
     attempt = get_row(con, "attempt", attempt_id)
-    if attempt["sitting_id"] is not None:
+    if attempt["sitting_id"] is not None or attempt["mock_id"] is not None:
         raise HTTPException(409)
     return attempt
 
@@ -135,6 +135,8 @@ def attempt_page(request: Request, attempt_id: int, status: int = 200, problem: 
         attempt = get_row(con, "attempt", attempt_id)
         if attempt["sitting_id"] is not None and attempt["result"] is None:
             return RedirectResponse(f"/sittings/{attempt['sitting_id']}", 303)
+        if attempt["mock_id"] is not None and attempt["result"] is None:
+            return RedirectResponse(f"/mocks/{attempt['mock_id']}", 303)
         shown = show_parts(con, config.sources_dir, attempt)
         unit, course = get_unit(con, shown["question"]["unit_id"])
         topic = con.execute("SELECT * FROM topic WHERE id = ?", (shown["question"]["topic_id"],)).fetchone()

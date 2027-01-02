@@ -199,6 +199,10 @@ main > .wrap > .warning { margin-bottom: 1rem; }
 .choices label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 500; }
 /* Nothing was lost, so there is nothing to explain. */
 form:has([name=said][value=full]:checked):not(:has([name=key]:not(:checked))) .lost-why { display: none; }
+.numbered { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: .4rem; margin-top: 1.4rem !important; } .numbered > h3 { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.numbered details { margin-top: .6rem; } .numbered select { width: auto; max-width: 100%; }
+.until { font-size: 1.3rem !important; } .pattern { padding: 1rem 0; border-top: 1px solid var(--rule); } .pattern ul { padding-left: 1.2rem; list-style: disc; }
+.parts { max-width: 46rem; table-layout: fixed; } .parts td { padding-right: .5rem; border: 0; } .parts th:first-child { width: 36%; } .parts th { padding-right: .4rem; font-size: .88rem; overflow-wrap: normal; vertical-align: bottom; }
 .wish { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: 1rem !important; } .wish select { width: auto; }
 .had label p { display: inline; }
 .wrote { padding: 1rem 1.2rem; white-space: pre-wrap; background: var(--pale); border-radius: 1rem; }

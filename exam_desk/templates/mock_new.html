@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}New mock{% endblock %}
+{% block main %}
+<div class="{{ colour(course) }}">
+<section class="band"><div class="wrap">
+  <p class="path"><a href="/mocks">Mocks</a></p>
+  <h1>{{ pattern.name }}</h1>
+  <p>{{ course.name }}. {{ maximum }} marks in {{ pattern.minutes }} minutes.</p>
+</div></section>
+<div class="wrap page">
+<form method="post" action="/mocks/start">
+  <input type="hidden" name="form_id" value="{{ new_id() }}"><input type="hidden" name="pattern" value="{{ pattern.id }}"><input type="hidden" name="course" value="{{ course.id }}">
+  <fieldset class="cover"><legend>Units in this mock</legend>
+    <div class="ticks">{% for unit in units %}<label for="unit-{{ unit.id }}"><input class="tick" type="checkbox" id="unit-{{ unit.id }}" name="units" value="{{ unit.id }}"{% if unit.id in ticked %} checked{% endif %}> {{ unit.number }}. {{ unit.title or "Title not known yet" }} <span class="soft">{{ count(unit.questions, "question", "questions") }}</span></label>{% endfor %}</div>
+    <button class="outline" formaction="/mocks/check">Look again with these units</button>
+  </fieldset>
+  {% if lacking %}
+  <div class="warning" role="alert"><p><strong>Too few questions for this mock.</strong></p><ul>{% for lack in lacking %}<li>{{ lack.part.name }} needs {{ lack.part.asked }} question{{ "" if lack.part.asked == 1 else "s" }} for {{ lack.part.marks }} mark{{ "" if lack.part.marks == 1 else "s" }}. {{ "%d %s" % (lack.part.asked - lack.found, "is missing" if lack.part.asked - lack.found == 1 else "are missing") }}.</li>{% endfor %}</ul></div>
+  {% else %}
+  <p>Every part has enough questions. Take paper and a pen. The time starts when you press the button, and the server keeps it.</p>
+  <div class="onward"><button>Start, {{ pattern.minutes }} minutes</button></div>
+  {% endif %}
+  {% if choice %}<p class="soft">{{ count(choice, "multiple-choice question is", "multiple-choice questions are") }} left out: mocks do not use them.</p>{% endif %}
+</form>
+</div>
+</div>
+{% endblock %}

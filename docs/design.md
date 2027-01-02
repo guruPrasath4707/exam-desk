@@ -1,6 +1,6 @@
 # Exam Desk design
 
-Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the inbox and the week were built on 1 January 2027, deadlines and honest time on 2 January. They wait for the owner to use them. Next: Phase 3, the question bank, then attempts (Phase 4).
+Status: approved on 30 December 2026, with six changes included below. Phase 0 is done. Phase 1 is built and used. Phase 2 is built and waits for the owner to use it. The look was replaced and the daily plan built on 31 December 2026. The sitting, the inbox and the week were built on 1 January 2027, deadlines and honest time on 2 January. They wait for the owner to use them. The question bank (Phase 3), attempts (Phase 4) and timed mocks were built on 2 January 2027 as well.
 
 ## What it is for
 
@@ -65,6 +65,8 @@ regulation > semester > course > unit > topic
 | topic_check | topic, day, result (weak, shaky, solid), minutes |
 | sitting | topic, day, times of the three steps, what was typed, the rating it gave |
 | missed_point | sitting, note point: what was not recalled |
+| pattern, pattern_part | a paper pattern: minutes, source, its parts |
+| mock, mock_question | course, times, target, each question with its score and reason |
 | attempt, attempt_point | question, sitting, times, what was typed, result (full, partial, failed), why marks were lost, the key points that were there |
 | mark_component | course, name, group (internal, paper), weight, maximum, score, date |
 | exam, exam_unit | course and test window, its own day, the units it covers |
@@ -105,6 +107,7 @@ regulation > semester > course > unit > topic
 | Questions | 3 | A unit's questions without answers, import with preview |
 | Question | 3 | Add or edit one question |
 | Attempt | 4 | Question, your attempt, then answer and self-marking. Also inside a sitting |
+| Mocks | 5.1 | Patterns, start, the running paper, marking, the result |
 | Mistakes | 4 | Questions whose last try was not full, by course and reason, each with "Try again" |
 | Sitting | 1 January 2027 | Read, recall, compare, for one topic |
 | Add material | 1 January 2027 | The inbox: what the app read from each file, and where it goes |
@@ -196,6 +199,16 @@ Start opens a sitting of three steps: read, recall, compare. Recalling before lo
 - **Minutes** are timed from Start, and you can correct them. Nothing else has to be typed.
 - An unfinished sitting stays open until the end of its day. Stopping it saves nothing.
 - Taking a rating back removes the sitting and what it missed.
+
+## Mock rules
+
+- **Pattern:** you copy it from a real paper: parts, questions, how many to answer, marks, minutes, and which paper it was. The app ships without one and does not guess it.
+- **Questions** come from your bank, by exact marks, for the units you tick: never tried first, then failed, then the oldest, spread over the topics. If there are too few, the page says how many are missing for each part, and nothing starts. Multiple choice stays out.
+- **Time** is kept by the server. The page shows the end and, at each load, what is left. It loads itself once more when the time is over.
+- **Answers** are not sent before you hand in. You answer on paper and mark it yourself, with a reason wherever marks went.
+- **Result:** score, the target for the best grade still possible, marks lost by reason, and topics from the weakest up. Questions you should have answered and did not count as "not answered".
+- **Ratings:** each topic gets one: all marks solid, half or more shaky, less weak. The time is shared by marks, and counts until the end of the mock at most.
+- A mock never changes your real marks.
 
 ## Inbox rules
 
@@ -394,6 +407,7 @@ Marks and plan sums are separate from the web code so you can read, test and exp
 | 4 | The page before submitting contains neither the answer nor its images, and their addresses are refused; mastery follows the latest attempt |
 | Sitting | The recall page holds no notes; the ticks give the rating; missed points come first; an unfinished one waits; taking back removes it |
 | Inbox | Nothing moves before confirming; no guess without a reason; nothing is replaced; filing many files is no accident for the backup |
+| Mocks | No answer before handing in; the server keeps the time; missing questions are counted; one rating per topic; real marks unchanged |
 | Daily plan | Exam today, no exam set, past exam, solid topic; what a test covers; the plan stays inside the minutes; every topic is touched before repeats pile up; targets move after a score; loading a semester file never overwrites a scheme |
 
 ## Changes to existing files in Phase 0

@@ -199,3 +199,32 @@ You lost 4 internal marks, so 60 - 4 = 56 are still reachable. O starts at 91, s
 1. You recalled all points but did not solve a question. Which rating do you get, and why not solid?
 2. Two tabs show the same sitting and you save in both. What does the second one answer?
 3. Why does the backup need to know about the inbox?
+
+## Questions, attempts and mocks
+
+### What happens when you try a question
+
+1. `questions_on()` in `pages/attempts.py` sorts a topic's questions: never tried, failed, oldest. A sitting takes the first one.
+2. `start_attempt()` writes a row without `submitted_at`. As long as that is empty, `show_parts()` leaves the answer and key points out of the page, and `show_answer_picture()` refuses the pictures.
+3. You submit. Now the page holds the answer, and you tick key points.
+4. `plan.judge()` takes the lower of what you said and what the ticks show. `plan.rate_question()` turns it into weak, shaky or solid.
+
+### What happens in a mock
+
+1. `mock.build()` picks questions for each part. It always takes the least used topic next, so one topic cannot fill the paper.
+2. The row in `mock` holds the end time. The page calculates what is left from it at every load, so your laptop's clock or a closed tab changes nothing.
+3. `mock.by_topic()` and `mock.lost_by_reason()` are plain sums over your marks.
+
+### The ideas worth knowing
+
+**Your own word counts less.** A tap on "solid" is a feeling. So the plan keeps both, and `plan.tested()` asks: was a question answered fully since it became solid?
+
+**One sitting, one rating.** Five questions on one topic in a mock are still one day of practice. Counting them as five would send the topic away for weeks.
+
+**Import is strict, and says where.** A questions file with one mistake saves nothing. Half an import is harder to repair than none.
+
+### Test yourself
+
+1. You say "all of it" but tick 2 of 3 key points. Which rating does the topic get?
+2. Why must the app refuse the address of an answer picture, and not only hide the picture?
+3. A mock of 60 minutes is handed in after 3 hours. How many minutes count, and why?

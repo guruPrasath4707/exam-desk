@@ -20,8 +20,11 @@ It runs on your own laptop, and your phone can reach it too. There is no account
 ## What it does
 
 - **Plans your day.** 30 to 60 minutes, one topic first, and a list of what to skip for now.
-- **Runs the sitting.** Read, recall, compare. It hides your notes, times you, and remembers what you missed.
+- **Runs the sitting.** Read, recall, compare. It hides your notes, asks a real question, times you, and remembers what you missed.
+- **Tells tested from believed.** A topic you only call solid looks different from one you proved on a question.
+- **Sits a mock with you.** Timed, in the pattern of a real paper, from your own question bank. It shows where the marks went.
 - **Warns you early.** If the time will not do, it says so while you can still change that, and how many minutes a day would.
+- **Plans deadlines too.** A project becomes small steps beside your topics, in the same minutes.
 - **Gives every test a target.** After each result the next target moves, and so does the plan.
 - **Shows what you know.** One small bar per topic, for every unit of every course.
 - **Files your material.** Drop everything into one folder. It reads the names, says where each file goes, and waits for your yes.
@@ -38,7 +41,7 @@ Press Start, and the app takes one topic through three steps.
 
 <img src="docs/images/compare.webp" alt="The compare step: what you wrote on the left, your notes with a tick box each on the right">
 
-The ticks decide if the topic is weak, shaky or solid, and when it comes back. It only counts as solid if you also solved a question without help. What you missed comes first next time.
+If your question bank has one on the topic, you answer it in step 2, and its result decides: weak, shaky or solid. You can rate yourself lower, never higher. What you missed comes first next time.
 
 ## Why this topic?
 
