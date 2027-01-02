@@ -6,11 +6,11 @@ A study coach for one student with too many courses and one free hour. Tell it w
 
 It runs on your own laptop, and your phone can reach it too. There is no account and no tracking, and your marks stay on your machine.
 
-<img src="docs/images/today.webp" alt="The Today page: one topic to practise now, the next one beside it, and a warning that time is short">
+<img src="docs/images/today.webp" alt="The Today page: one thing to work on now, the next one beside it, and the minutes done so far">
 
 <p align="center">
   <img src="docs/images/phone-today.webp" width="23%" alt="Today on a phone">
-  <img src="docs/images/phone-recall.webp" width="23%" alt="The recall step: an empty box, and no notes in sight">
+  <img src="docs/images/phone-recall.webp" width="23%" alt="The recall step on a phone: a question with a drawing, and a box for the answer">
   <img src="docs/images/phone-courses.webp" width="23%" alt="A grid of every unit of every course">
   <img src="docs/images/phone-marks.webp" width="23%" alt="Marks as tanks, with a line where the top grade starts">
 </p>
@@ -39,7 +39,7 @@ Press Start, and the app takes one topic through three steps.
 2. **Recall** them on an empty page. The notes are not hidden there, they are not sent at all.
 3. **Compare** and tick what you had.
 
-<img src="docs/images/compare.webp" alt="The compare step: what you wrote on the left, your notes with a tick box each on the right">
+<img src="docs/images/compare.webp" alt="The compare step: what you wrote on the left, the question, its answer and the key points to tick on the right">
 
 If your question bank has one on the topic, you answer it in step 2, and its result decides: weak, shaky or solid. You can rate yourself lower, never higher. What you missed comes first next time.
 
@@ -47,9 +47,9 @@ If your question bank has one on the topic, you answer it in step 2, and its res
 
 Fold back the corner of the page, and it shows the working.
 
-<img src="docs/images/why.webp" alt="The back of the page: marks times weakness times need, divided by turn and days">
+<img src="docs/images/why.webp" alt="The back of the page: the marks, the need and the spare days that put this step first">
 
-Marks and weakness push a topic up, and a near test does too. Each repeat counts a little less, so no topic is forgotten.
+For a topic it is the marks it can bring, how weak you are, and how near the test is. Each repeat counts a little less, so no topic is forgotten. For a step of a project it is its share of the marks and the days to spare, as here.
 
 That last rule came from a mistake. Every test passed, but over 25 simulated days the plan kept repeating four topics and ignored whole courses. It also said there was "enough time" when a third of the topics were never touched. Both are fixed, and a small version of the simulation now runs with the other tests.
 
